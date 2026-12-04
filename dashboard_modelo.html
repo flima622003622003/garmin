@@ -239,7 +239,7 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
         <button type="button" id="btnPdf" class="primary" title="Resumo do que melhorou e do que piorou">Gerar PDF resumido</button></div>
       <div class="pair">
         <label>Comparar <select id="pPreset" class="wide"></select></label>
-        <label>Entrou no centro em <input type="month" id="pEntrada"></label>
+        <label id="lblEntrada" hidden>Entrou no centro em <input type="month" id="pEntrada"></label>
       </div>
       <div class="pair" id="pPers" hidden>
         <fieldset><legend>Antes</legend>
@@ -824,12 +824,11 @@ function montarAntesAgora() {
   comp.preset = comp.preset || (comp.entrada ? "centro" : "ult3");
   $("pPreset").innerHTML = PRESETS.map(([k, r]) => `<option value="${k}">${r}</option>`).join("");
   $("pPreset").value = comp.preset;
-  $("pPreset").onchange = e => { comp.preset = e.target.value; renderPeriodos(); };
+  $("pPreset").onchange = e => { comp.preset = e.target.value; renderPeriodos(); if (comp.preset === "centro" && !comp.entrada) $("pEntrada").focus(); };
   $("pEntrada").max = ultimoMes();
   $("pEntrada").value = comp.entrada;
   $("pEntrada").onchange = e => {
     comp.entrada = e.target.value; gravarEntrada(comp.entrada);
-    if (comp.entrada) { comp.preset = "centro"; $("pPreset").value = "centro"; }
     renderPeriodos();
   };
 }
@@ -838,6 +837,7 @@ function renderPeriodos() {
   const L = daSelecao(), ms = mesesDe(L);
   const aviso = txt => { $("pAviso").hidden = !txt; $("pAviso").innerHTML = txt ? `<span class="muted">${txt}</span>` : ""; };
   aviso("");
+  $("lblEntrada").hidden = comp.preset !== "centro";
   if (!ms.length) { $("tPeriodos").innerHTML = ""; renderResumo(); return; }
   $("pPers").hidden = comp.preset !== "pers";
   comp.avisoP = "";
