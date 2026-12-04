@@ -116,12 +116,10 @@ footer { margin-top: 28px; font-size: 12px; color: var(--text-secondary); }
 .pair label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary);
   text-transform: uppercase; letter-spacing: .04em; }
 .pair select { min-width: 120px; text-transform: none; letter-spacing: 0; }
-.pair input[type=month], .pair input[type=search] { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border);
+.pair input[type=month] { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border);
   border-radius: 8px; padding: 6px 10px; text-transform: none; letter-spacing: 0; color-scheme: light dark; }
 .pair select.wide { min-width: 320px; max-width: 100%; }
 td.lbl { color: var(--text-primary); }
-tr.sel td { background: var(--accent-soft); font-weight: 600; }
-#tAtiv tbody tr { cursor: pointer; }
 button.primary { background: #1b64be; color: #fff; border-color: #1b64be; font-weight: 600; padding: 8px 16px; }
 button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
 .chk { flex-direction: row !important; align-items: center; gap: 6px !important; text-transform: none !important;
@@ -256,21 +254,6 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
       <p class="nota">Valores são a média por atividade no período. "Melhorou/piorou" só aparece onde o sentido é claro (ex.: ritmo menor é melhor); nas demais a variação fica neutra.
         <b>*</b> Depende dos treinos feitos no período: mais tiros, rodagens longas ou subidas mudam esse número sem que o condicionamento tenha mudado.
         A data de entrada no centro fica guardada neste navegador. O botão "Gerar PDF resumido" usa o tipo de atividade e a comparação escolhidos aqui; na janela que abrir, escolha <b>Salvar como PDF</b>.</p>
-    </section>
-
-    <section class="card" style="margin-top:12px">
-      <div class="card-head"><h2>Mesmo treino ao longo do tempo</h2></div>
-      <div class="pair">
-        <label>Buscar <input type="search" id="mBusca" placeholder="nome ou data, ex.: teste, 03/2026"></label>
-        <label>Treino de referência <select id="a1" class="wide"></select></label>
-        <label>Parecidos por <select id="mCrit"><option value="dist">distância (até 10% de diferença)</option><option value="nome">mesmo nome</option></select></label>
-      </div>
-      <p class="resumo" id="mResumo"></p>
-      <div class="legend" id="mLegenda"></div>
-      <div id="mChart"></div>
-      <div class="table-wrap"><table id="tAtiv"></table></div>
-      <p class="nota">Parecidos = mesmo tipo de atividade (escolhido acima) e distância até 10% maior ou menor que a do treino de referência; sem distância (ex.: musculação), duração parecida.
-        Para acompanhar os testes do centro, dê sempre o mesmo nome à atividade no relógio (ex.: "Teste 3 km") e escolha "mesmo nome". Clique numa linha da tabela para usá-la como referência.</p>
     </section>
 
     <section class="card" style="margin-top:12px" id="cardEx" hidden>
@@ -583,7 +566,7 @@ const fmtMMSS = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Ma
 const nfd = d => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // estado do filtro de exercício (usado pelas métricas de força)
-const comp = { tipo: "", met: "", ex: "", agrup: "cada", pA: [], pB: [], a1: "", a2: "" };
+const comp = { tipo: "", met: "", ex: "", agrup: "cada", pA: [], pB: [] };
 
 function exDe(a) { const e = a.ex || []; return comp.ex ? e.filter(x => x[0] === comp.ex) : e; }
 const pos = v => (typeof v === "number" && isFinite(v) && v > 0) ? v : null;
@@ -662,18 +645,15 @@ function montarComp() {
   $("cTipo").innerHTML = html;
   comp.tipo = $("cTipo").querySelector('[value="g:corrida"]') ? "g:corrida" : cont.running ? "running" : tipos[0];
   $("cTipo").value = comp.tipo;
-  $("cTipo").onchange = e => { comp.tipo = e.target.value; comp.ex = ""; comp.met = ""; comp.pA = []; comp.a1 = comp.a2 = ""; renderComp(); };
+  $("cTipo").onchange = e => { comp.tipo = e.target.value; comp.ex = ""; comp.met = ""; comp.pA = []; renderComp(); };
   $("cAgrup").innerHTML = [["cada", "Cada atividade"], ["sem", "Por semana"], ["mes", "Por mês"]].map(([k, t]) =>
     `<button type="button" data-k="${k}" aria-pressed="${k === comp.agrup}">${t}</button>`).join("");
   $("cAgrup").onclick = e => { const b = e.target.closest("button"); if (!b) return; comp.agrup = b.dataset.k;
     $("cAgrup").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderGrafico(); };
   $("cMet").onchange = e => { comp.met = e.target.value; renderGrafico(); };
-  $("cEx").onchange = e => { comp.ex = e.target.value; comp.pA = []; comp.a1 = comp.a2 = ""; renderComp(); };
+  $("cEx").onchange = e => { comp.ex = e.target.value; comp.pA = []; renderComp(); };
   for (const id of ["pAde", "pAate", "pBde", "pBate"]) $(id).onchange = () => {
     comp.pA = [$("pAde").value, $("pAate").value]; comp.pB = [$("pBde").value, $("pBate").value]; renderPeriodos(); };
-  $("a1").onchange = e => { comp.a1 = e.target.value; renderMesmo(); };
-  $("mCrit").onchange = e => { comp.crit = e.target.value; renderMesmo(); };
-  $("mBusca").oninput = e => { comp.busca = e.target.value; renderMesmo(); };
 }
 
 function renderComp() {
@@ -690,7 +670,7 @@ function renderComp() {
   if (!mets.find(m => m.k === comp.met)) comp.met = (mets.find(m => ehForca ? m.k === "vol" : CORRIDA.has(L[0]?.t) ? m.k === "pace" : m.k === "fc") || mets[0] || {}).k || "";
   $("cMet").innerHTML = mets.map(m => `<option value="${m.k}">${m.r}</option>`).join("");
   $("cMet").value = comp.met;
-  renderGrafico(); renderPeriodos(); renderMesmo(); if (ehForca) renderExercicios();
+  renderGrafico(); renderPeriodos(); if (ehForca) renderExercicios();
 }
 
 // ---------- gráfico de evolução ----------
@@ -876,83 +856,6 @@ function renderPeriodos() {
   renderResumo();
 }
 
-// ---------- mesmo treino ao longo do tempo ----------
-const normNome = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
-function parecidos(ref, L, crit) {
-  if (crit === "nome") { const n = normNome(ref.n); return L.filter(a => normNome(a.n) === n); }
-  if (ref.km) return L.filter(a => a.km && Math.abs(a.km - ref.km) <= ref.km * 0.1);
-  return L.filter(a => a.s && Math.abs(a.s - ref.s) <= ref.s * 0.15);   // sem distância (ex.: musculação): duração parecida
-}
-const MET_MESMO = ["km", "s", "pace", "vel", "p100", "fc", "efi", "swolf", "vol", "cmax", "re"];
-const fmtDataCurta = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
-
-function miniSerie(P, m, refId) {
-  const pts = P.map(a => ({ a, v: val(m, a) })).filter(p => p.v != null);
-  if (pts.length < 2) return "";
-  const W = 1100, H = 210, pl = 62, pr = 14, pt = 12, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
-  const ts = d => new Date(d.replace(" ", "T")).getTime();
-  let t0 = ts(pts[0].a.d), t1 = ts(pts[pts.length - 1].a.d); if (t1 - t0 < 864e5) { t0 -= 864e5; t1 += 864e5; }
-  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v)); const pad = (hi - lo) * 0.12 || hi * 0.05; lo -= pad; hi += pad;
-  const X = d => pl + (ts(d) - t0) / (t1 - t0) * iw;
-  const Y = v => m.inv ? pt + (v - lo) / (hi - lo) * ih : pt + ih - (v - lo) / (hi - lo) * ih;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(m.r)} em cada repetição do treino">`;
-  [lo + (hi - lo) * 0.15, (lo + hi) / 2, hi - (hi - lo) * 0.15].forEach(v =>
-    s += `<line class="gridline" x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end">${fmtV(m, v, false)}</text>`);
-  s += `<line class="baseline" x1="${pl}" x2="${W - pr}" y1="${pt + ih}" y2="${pt + ih}"/>`;
-  s += `<path class="trend" d="${pts.map((p, i) => `${i ? "L" : "M"}${X(p.a.d).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}"/>`;
-  s += pts.map(p => { const r = String(p.a.id) === refId;
-    return `<circle class="${r ? "hl" : "trend-pt"}" cx="${X(p.a.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${r ? 7 : 4.5}"><title>${fmtData(p.a.d)} · ${esc(p.a.n || "")} · ${fmtV(m, p.v)}</title></circle>`; }).join("");
-  const nl = Math.min(7, pts.length), usados = new Set();
-  for (let i = 0; i < nl; i++) { const p = pts[Math.round(i * (pts.length - 1) / (nl - 1))]; if (usados.has(p)) continue; usados.add(p);
-    s += `<text x="${X(p.a.d)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === nl - 1 ? "end" : "middle"}">${fmtDataCurta(p.a.d)}</text>`; }
-  return s + `</svg>`;
-}
-
-function renderMesmo() {
-  const L = daSelecao().slice().sort((x, y) => x.d < y.d ? 1 : -1);          // mais recentes primeiro
-  const limpar = msg => { $("mResumo").innerHTML = msg; $("mLegenda").innerHTML = ""; $("mChart").innerHTML = ""; $("tAtiv").innerHTML = ""; };
-  if (!L.length) { $("a1").innerHTML = ""; limpar(""); return; }
-  // sem escolha da pessoa: "mesmo nome" quando o treino se repete com o nome igual (ex.: treinos do relógio), senão distância
-  // (nome genérico, que cobre mais da metade das atividades, como "Força", não conta)
-  const auto = a => { const n = a.n ? parecidos(a, L, "nome").length : 0; return n >= 3 && n <= L.length / 2 ? "nome" : "dist"; };
-  // referência padrão: o treino mais recente que tenha ao menos dois parecidos
-  if (!L.some(a => String(a.id) === comp.a1)) comp.a1 = String((L.slice(0, 60).find(a => parecidos(a, L, comp.crit || auto(a)).length >= 3) || L[0]).id);
-  const ref = L.find(a => String(a.id) === comp.a1);
-  const crit = comp.crit || auto(ref);
-  $("mCrit").value = crit;
-  const resumo = a => [a.km ? nf1.format(a.km) + " km" : "", fmtDur(a.s), a.fc ? a.fc + " bpm" : "", a.ex ? (a.se || 0) + " séries" : ""].filter(Boolean).join(" · ");
-  const rotulo = a => `${fmtData(a.d)} — ${(a.n || nomeTipo(a.t)).slice(0, 40)} (${resumo(a)})`;
-  const busca = normNome(comp.busca || "");
-  const lista = busca ? L.filter(a => normNome(rotulo(a)).includes(busca)) : L;
-  $("a1").innerHTML = (lista.includes(ref) ? lista : [ref, ...lista]).slice(0, 300).map(a => `<option value="${a.id}">${esc(rotulo(a))}</option>`).join("");
-  $("a1").value = comp.a1;
-
-  const P = parecidos(ref, L, crit).sort((x, y) => x.d < y.d ? -1 : 1);       // ordem cronológica
-  const critTxt = crit === "nome" ? `com o nome “${esc(ref.n || "")}”`
-    : ref.km ? `de ${nf1.format(ref.km * 0.9)} a ${nf1.format(ref.km * 1.1)} km` : `com duração de ${fmtDur(ref.s * 0.85)} a ${fmtDur(ref.s * 1.15)}`;
-  if (P.length < 2) { limpar(`<span class="muted">Nenhum outro treino ${critTxt} neste tipo de atividade. Escolha outra referência${crit === "nome" ? " ou compare por distância" : ""}.</span>`); return; }
-
-  const mets = MET_MESMO.map(k => METK[k]).filter(m => P.filter(a => val(m, a) != null).length >= 2);
-  const k = P.length >= 6 ? 3 : 1, ini = P.slice(0, k), fim = P.slice(-k);
-  const principais = mets.filter(m => m.dir || m.k === "fc");
-  $("mResumo").innerHTML = `<b>${P.length} treinos</b> ${critTxt}, de ${fmtData(P[0].d)} a ${fmtData(P[P.length - 1].d)}. ` +
-    (k > 1 ? "Média dos 3 primeiros → dos 3 mais recentes: " : "Do primeiro para o mais recente: ") +
-    principais.map(m => { const a = mediaDe(m, ini), b = mediaDe(m, fim); return `${m.r} <b>${fmtV(m, a)}</b> → <b>${fmtV(m, b)}</b> ${variacao(m, a, b)}`; }).join(" · ");
-
-  const mg = ["pace", "p100", "vel", "vol", "efi", "fc"].map(x => METK[x]).find(m => mets.includes(m));
-  $("mLegenda").innerHTML = mg ? `<span><i class="ln"></i>${mg.r} em cada repetição${mg.inv ? " (mais rápido em cima)" : ""}</span><span><i class="dot" style="opacity:1"></i>Treino de referência em destaque</span>` : "";
-  $("mChart").innerHTML = mg ? miniSerie(P, mg, comp.a1) : "";
-
-  const T = P.slice().reverse(), mostrar = T.slice(0, 30);
-  $("tAtiv").innerHTML = `<thead><tr><th>Data</th><th>Treino</th>${mets.map(m => `<th class="num">${m.r}</th>`).join("")}</tr></thead><tbody>` +
-    mostrar.map(a => `<tr data-id="${a.id}" tabindex="0" title="Usar como referência"${String(a.id) === comp.a1 ? ' class="sel"' : ""}><td>${fmtData(a.d)}</td><td class="lbl">${esc((a.n || nomeTipo(a.t)).slice(0, 40))}</td>${mets.map(m => `<td class="num">${fmtV(m, val(m, a))}</td>`).join("")}</tr>`).join("") +
-    `</tbody>` + (T.length > 30 ? `<caption style="caption-side:bottom;text-align:left" class="nota">Mostrando os 30 mais recentes de ${T.length}.</caption>` : "");
-  $("tAtiv").querySelectorAll("tr[data-id]").forEach(tr => {
-    const usar = () => { comp.a1 = tr.dataset.id; renderMesmo(); };
-    tr.onclick = usar; tr.onkeydown = e => { if (e.key === "Enter") usar(); };
-  });
-}
-
 // ---------- exercícios (musculação) ----------
 function renderExercicios() {
   const S = DADOS.filter(a => a.t === "strength_training").slice().sort((x, y) => x.d < y.d ? -1 : 1);
@@ -974,7 +877,7 @@ function renderExercicios() {
       <td class="num">${nf0.format(o.reI)} → ${nf0.format(o.reF)}<br>${o.n > 3 ? variacao(rr, o.reI || null, o.reF || null) : ""}</td>
       <td class="num">${fmtV(vv, o.vI || null)} → ${fmtV(vv, o.vF || null)}<br>${o.n > 3 ? variacao(vv, o.vI || null, o.vF || null) : ""}</td></tr>`).join("") + `</tbody>`;
   $("tEx").querySelectorAll("tr[data-c]").forEach(tr => {
-    const ir = () => { comp.ex = tr.dataset.c; comp.met = "cmax"; comp.pA = []; comp.a1 = comp.a2 = ""; renderComp(); $("cTitulo").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    const ir = () => { comp.ex = tr.dataset.c; comp.met = "cmax"; comp.pA = []; renderComp(); $("cTitulo").scrollIntoView({ behavior: "smooth", block: "start" }); };
     tr.onclick = ir; tr.onkeydown = e => { if (e.key === "Enter") ir(); };
   });
 }
