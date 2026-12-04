@@ -1,0 +1,5 @@
+.env
+.tokens/
+dados/
+__pycache__/
+.impeccable/

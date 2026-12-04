@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Garmin — V__VERSAO__</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #e4e4e0;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;
+  --series-1-hover: #1b64be;
+  --accent-soft: #e8f1fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111111;
+    --surface-1: #191919;
+    --border: #2c2c2c;
+    --grid: #262626;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-1-hover: #6aabf1;
+    --accent-soft: #15263b;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--text-secondary); }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 22px 0 18px; }
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+  color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+select, button { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+select { min-width: 150px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--series-1); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.kpi .lbl { font-size: 13px; color: var(--text-secondary); }
+.kpi .val { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px;
+  font-variant-numeric: tabular-nums; }
+.kpi .val small { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
+.grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.card h2 { font-size: 16px; margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 5px 10px; font-size: 13px; background: transparent; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--series-1); font-weight: 600; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bar { fill: var(--series-1); }
+.hit:hover + .bar, .bar.on { fill: var(--series-1-hover); }
+.hit { fill: transparent; cursor: default; }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.baseline { stroke: var(--border); stroke-width: 1; }
+.empty { color: var(--text-secondary); padding: 40px 0; text-align: center; }
+#tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1);
+  color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+#tip b { display: block; margin-bottom: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary);
+  font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; }
+th.num, td.num { text-align: right; }
+th[aria-sort="ascending"]::after { content: " ▲"; }
+th[aria-sort="descending"]::after { content: " ▼"; }
+tbody tr:hover { background: var(--accent-soft); }
+.table-wrap { overflow-x: auto; }
+.more { margin-top: 12px; text-align: center; }
+footer { margin-top: 28px; font-size: 12px; color: var(--text-secondary); }
+/* abas */
+.tabs { display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid var(--border); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+  padding: 10px 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--series-1); }
+/* comparar */
+.nota { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0; }
+.resumo { margin-top: 10px; font-size: 14px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.legend .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--series-1); opacity: .45; }
+.legend .ln { width: 18px; height: 2px; background: var(--series-1); }
+.dots circle { fill: var(--series-1); opacity: .45; }
+.dots circle.out { fill: none; stroke: var(--series-1); stroke-width: 1.5; opacity: .8; }
+.legend .oc { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--series-1); }
+.trend { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend-pt { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.cross { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; }
+.hl { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.good { color: #006c10; font-weight: 600; }
+.bad { color: #c22f30; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .good { color: #3fcf55; } .bad { color: #f07a7b; } }
+.muted { color: var(--text-secondary); }
+.pair { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: end; margin-bottom: 10px; }
+.pair fieldset { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px 10px; margin: 0;
+  display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+.pair legend { font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: 0 4px; }
+.pair label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: .04em; }
+.pair select { min-width: 120px; text-transform: none; letter-spacing: 0; }
+.pair select.wide { min-width: 320px; max-width: 100%; }
+td.lbl { color: var(--text-primary); }
+button.primary { background: #1b64be; color: #fff; border-color: #1b64be; font-weight: 600; padding: 8px 16px; }
+button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
+.chk { flex-direction: row !important; align-items: center; gap: 6px !important; text-transform: none !important;
+  letter-spacing: 0 !important; font-size: 14px !important; color: var(--text-primary) !important; }
+/* relatório */
+#relatorio { --good: #0a8a1f; --bad: #d13a3b; --good-soft: #e3f5e6; --bad-soft: #fbe6e6; --band: #f0f0ee; }
+@media (prefers-color-scheme: dark) { #relatorio { --good: #3fcf55; --bad: #f07a7b; --good-soft: #15301a; --bad-soft: #3a1c1c; --band: #242424; } }
+.r-page { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 28px 30px; margin-top: 12px; }
+.r-head { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-bottom: 2px solid var(--text-primary); padding-bottom: 14px; }
+.r-head h1 { font-size: 24px; margin: 0; }
+.r-head .who { font-size: 16px; margin-top: 2px; }
+.r-head .per { text-align: right; font-size: 13px; color: var(--text-secondary); }
+.r-head .per b { color: var(--text-primary); }
+.r-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 18px 0 6px; }
+.r-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.r-card .t { font-weight: 650; }
+.r-card .n { font-size: 12px; color: var(--text-secondary); }
+.r-score { display: flex; gap: 12px; margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.up { color: var(--good); font-weight: 650; } .down { color: var(--bad); font-weight: 650; }
+.r-sec { margin-top: 26px; }
+.r-sec h2 { font-size: 19px; margin: 0 0 2px; }
+.r-sec .sub { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
+.r-dest { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+@media (max-width: 760px) { .r-dest { grid-template-columns: 1fr; } }
+.r-dest > div { border-radius: 10px; padding: 12px 14px; }
+.r-dest .boa { background: var(--good-soft); } .r-dest .ruim { background: var(--bad-soft); }
+.r-dest h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
+.r-dest ul { margin: 0; padding-left: 0; list-style: none; }
+.r-dest li { margin: 6px 0; font-size: 14px; }
+.r-dest li small { display: block; color: var(--text-secondary); font-size: 12px; }
+.r-bar-good { fill: var(--good); } .r-bar-bad { fill: var(--bad); } .r-bar-neutral { fill: var(--grid); }
+.r-band { fill: var(--band); }
+.r-axis { stroke: var(--text-secondary); stroke-width: 1; }
+.r-txt { fill: var(--text-primary) !important; font-size: 12px !important; }
+.r-gloss { margin-top: 28px; font-size: 12px; color: var(--text-secondary); columns: 2; column-gap: 28px; }
+.r-gloss p { margin: 0 0 6px; break-inside: avoid; }
+.r-gloss b { color: var(--text-primary); }
+.r-mini table { font-size: 13px; }
+.r-h3 { font-size: 15px; margin: 18px 0 8px; break-after: avoid; }
+.r-perfil { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.r-perfil .val { font-size: 22px; }
+.r-perfil .kpi { padding: 10px 12px; break-inside: avoid; }
+.r-mini td, .r-mini th { padding: 5px 8px; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  :root { color-scheme: light; --bg: #fff; --surface-1: #fff; --border: #dcdcd8; --grid: #e6e6e4; --text-primary: #191919;
+    --text-secondary: #555; --series-1: #257de0; --series-1-hover: #1b64be; --accent-soft: #e8f1fc; }
+  #relatorio { --good: #0a8a1f; --bad: #d13a3b; --good-soft: #e3f5e6; --bad-soft: #fbe6e6; --band: #f0f0ee; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff; font-size: 13px; }
+  .wrap { max-width: none; padding: 0; }
+  header, .tabs, .filters, .no-print, footer, #painelGeral, #painelComp, #tip { display: none !important; }
+  #painelRel { display: block !important; }
+  .r-page { border: 0; padding: 0; margin: 0; }
+  .r-dest { grid-template-columns: 1fr 1fr; }
+  .r-sec { break-inside: auto; }
+  .r-sec h2 { break-after: avoid; }
+  .r-sec .sub { break-after: avoid; }
+  .r-dest, .r-sec > svg, .r-mini tr, .r-cards, .r-gloss p { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Minhas atividades Garmin</h1>
+    <p id="perfilLinha" style="margin:0 0 2px;font-weight:600"></p>
+    <p id="sub"></p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button role="tab" id="abaGeral" aria-selected="true" aria-controls="painelGeral">Visão geral</button>
+    <button role="tab" id="abaPerfil" aria-selected="false" aria-controls="painelPerfil">Perfil</button>
+    <button role="tab" id="abaComp" aria-selected="false" aria-controls="painelComp">Comparar e evolução</button>
+    <button role="tab" id="abaRel" aria-selected="false" aria-controls="painelRel">Relatório (PDF)</button>
+  </nav>
+
+  <div id="painelPerfil" role="tabpanel" aria-labelledby="abaPerfil" hidden></div>
+
+  <div id="painelRel" role="tabpanel" aria-labelledby="abaRel" hidden>
+    <section class="card no-print" style="margin-top:18px">
+      <div class="card-head"><h2>Montar relatório de evolução</h2>
+        <button type="button" id="btnPdf" class="primary">Baixar PDF</button></div>
+      <div class="pair">
+        <fieldset><legend>Período A (antes)</legend>
+          <label>De <select id="rAde"></select></label><label>Até <select id="rAate"></select></label></fieldset>
+        <fieldset><legend>Período B (depois)</legend>
+          <label>De <select id="rBde"></select></label><label>Até <select id="rBate"></select></label></fieldset>
+      </div>
+      <div class="pair" id="rTipos" role="group" aria-label="Atividades no relatório"></div>
+      <p class="nota">O relatório aparece logo abaixo. Ao clicar em "Baixar PDF", escolha <b>Salvar como PDF</b> na janela de impressão.</p>
+    </section>
+    <article id="relatorio"></article>
+  </div>
+
+  <div class="filters" role="group" aria-label="Filtros" id="barraFiltros">
+    <label>Ano <select id="fAno"></select></label>
+    <label>Mês <select id="fMes"></select></label>
+    <label id="lblTipo">Tipo de atividade <select id="fTipo"></select></label>
+    <label id="lblCTipo" hidden>Tipo de atividade <select id="cTipo"></select></label>
+    <button id="limpar" type="button">Limpar filtros</button>
+  </div>
+
+  <div id="painelComp" role="tabpanel" aria-labelledby="abaComp" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2 id="cTitulo">Evolução</h2>
+        <div class="seg" role="group" aria-label="Agrupar" id="cAgrup"></div>
+      </div>
+      <div class="pair">
+        <label>Métrica <select id="cMet"></select></label>
+        <label id="lblEx" hidden>Exercício <select id="cEx"></select></label>
+      </div>
+      <div class="legend" id="cLegenda"></div>
+      <div id="cChart"></div>
+      <p class="resumo" id="cResumo"></p>
+      <p class="nota">O gráfico segue os filtros de ano e mês acima. As comparações abaixo usam os períodos e as atividades que você escolher.</p>
+    </section>
+
+    <section class="card" style="margin-top:12px">
+      <div class="card-head"><h2>Comparar dois períodos</h2></div>
+      <div class="pair">
+        <fieldset><legend>Período A</legend>
+          <label>De <select id="pAde"></select></label>
+          <label>Até <select id="pAate"></select></label></fieldset>
+        <fieldset><legend>Período B</legend>
+          <label>De <select id="pBde"></select></label>
+          <label>Até <select id="pBate"></select></label></fieldset>
+      </div>
+      <div class="table-wrap"><table id="tPeriodos"></table></div>
+      <p class="nota">Valores são a média por atividade no período. "Melhorou/piorou" só aparece onde o sentido é claro (ex.: ritmo menor é melhor); nas demais a variação fica neutra.</p>
+    </section>
+
+    <section class="card" style="margin-top:12px">
+      <div class="card-head"><h2>Comparar duas atividades</h2></div>
+      <div class="pair">
+        <label>Atividade 1 <select id="a1" class="wide"></select></label>
+        <label>Atividade 2 <select id="a2" class="wide"></select></label>
+      </div>
+      <div class="table-wrap"><table id="tAtiv"></table></div>
+    </section>
+
+    <section class="card" style="margin-top:12px" id="cardEx" hidden>
+      <div class="card-head"><h2>Evolução por exercício</h2></div>
+      <div class="table-wrap"><table id="tEx"></table></div>
+      <p class="nota">Início = média dos 3 primeiros treinos com o exercício; recente = média dos 3 últimos. Clique numa linha para ver o exercício no gráfico. "Não identificado" são séries em que o exercício não foi escolhido no relógio.</p>
+    </section>
+  </div>
+
+  <div id="painelGeral" role="tabpanel" aria-labelledby="abaGeral">
+  <section class="kpis" id="kpis" aria-label="Resumo"></section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head">
+        <h2 id="tituloEvol">Evolução</h2>
+        <div class="seg" role="group" aria-label="Métrica do gráfico" id="seg"></div>
+      </div>
+      <div id="chartEvol"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Por tipo de atividade</h2></div>
+      <div id="chartTipo"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:12px">
+    <div class="card-head"><h2 id="tituloTabela">Atividades</h2></div>
+    <div class="table-wrap"><table id="tabela"></table></div>
+    <div class="more"><button id="maisBtn" type="button">Mostrar mais</button></div>
+  </section>
+  </div>
+
+  <footer id="rodape"></footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const DADOS = /*__DADOS__*/[];
+const GERADO_EM = "__GERADO_EM__";
+
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MESES_LONGOS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const TIPOS = {
+  running: "Corrida", treadmill_running: "Corrida na esteira", trail_running: "Corrida em trilha",
+  track_running: "Corrida em pista", indoor_running: "Corrida indoor", virtual_run: "Corrida virtual",
+  walking: "Caminhada", indoor_walking: "Caminhada indoor", hiking: "Trilha",
+  cycling: "Ciclismo", indoor_cycling: "Bike indoor", road_biking: "Ciclismo de estrada",
+  mountain_biking: "Mountain bike", virtual_ride: "Pedal virtual",
+  lap_swimming: "Natação (piscina)", open_water_swimming: "Natação (águas abertas)",
+  strength_training: "Musculação", cardio: "Cardio", indoor_cardio: "Cardio indoor", hiit: "HIIT",
+  yoga: "Ioga", pilates: "Pilates", elliptical: "Elíptico", stair_climbing: "Escada",
+  breathwork: "Respiração", other: "Outro", multi_sport: "Multiesporte",
+};
+const nomeTipo = t => TIPOS[t] || (t ? t.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()) : "Outro");
+const CORRIDA = new Set(["running","treadmill_running","trail_running","track_running","indoor_running","virtual_run"]);
+
+const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtKm = v => v >= 100 ? nf0.format(v) : nf1.format(v);
+const fmtDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  return h ? `${h}h${String(m).padStart(2,"0")}` : `${m}:${String(ss).padStart(2,"0")}`; };
+const fmtHoras = s => s >= 36000 ? nf0.format(s / 3600) : nf1.format(s / 3600);
+const fmtPace = segPorKm => { if (!isFinite(segPorKm) || segPorKm <= 0) return "—";
+  const m = Math.floor(segPorKm / 60), s = Math.round(segPorKm % 60); return `${m}:${String(s).padStart(2,"0")}`; };
+const fmtData = d => `${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`;
+
+const METRICAS = {
+  km:  { rot: "Distância", un: "km", val: a => a.km, fmt: v => fmtKm(v) + " km" },
+  h:   { rot: "Tempo", un: "h", val: a => a.s / 3600, fmt: v => fmtDur(v * 3600) },
+  n:   { rot: "Atividades", un: "", val: () => 1, fmt: v => nf0.format(v) },
+  cal: { rot: "Calorias", un: "kcal", val: a => a.cal || 0, fmt: v => nf0.format(v) + " kcal" },
+};
+
+const estado = { ano: "", mes: "", tipo: "", metrica: "km", ordem: { col: "d", dir: -1 }, limite: 50 };
+const $ = id => document.getElementById(id);
+
+function opcoes(sel, itens, rotuloTodos) {
+  sel.innerHTML = `<option value="">${rotuloTodos}</option>` +
+    itens.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+}
+
+function montarFiltros() {
+  const anos = [...new Set(DADOS.map(a => a.d.slice(0, 4)))].sort().reverse();
+  opcoes($("fAno"), anos.map(a => [a, a]), "Todos os anos");
+  opcoes($("fMes"), MESES_LONGOS.map((m, i) => [String(i + 1).padStart(2, "0"), m]), "Todos os meses");
+  const cont = {};
+  DADOS.forEach(a => cont[a.t] = (cont[a.t] || 0) + 1);
+  const tipos = Object.keys(cont).sort((x, y) => cont[y] - cont[x]);
+  opcoes($("fTipo"), tipos.map(t => [t, `${nomeTipo(t)} (${cont[t]})`]), "Todos os tipos");
+  $("fAno").onchange = e => { estado.ano = e.target.value; estado.limite = 50; render(); };
+  $("fMes").onchange = e => { estado.mes = e.target.value; estado.limite = 50; render(); };
+  $("fTipo").onchange = e => { estado.tipo = e.target.value; estado.limite = 50; render(); };
+  $("limpar").onclick = () => { estado.ano = estado.mes = estado.tipo = ""; estado.limite = 50;
+    $("fAno").value = $("fMes").value = $("fTipo").value = ""; render(); };
+  $("seg").innerHTML = Object.entries(METRICAS).map(([k, m]) =>
+    `<button type="button" data-m="${k}" aria-pressed="${k === estado.metrica}">${m.rot}</button>`).join("");
+  $("seg").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    estado.metrica = b.dataset.m; $("seg").querySelectorAll("button").forEach(x =>
+      x.setAttribute("aria-pressed", x === b)); render(); };
+  $("maisBtn").onclick = () => { estado.limite += 100; renderTabela(filtrados()); };
+}
+
+function filtrados() {
+  return DADOS.filter(a =>
+    (!estado.ano || a.d.startsWith(estado.ano)) &&
+    (!estado.mes || a.d.slice(5, 7) === estado.mes) &&
+    (!estado.tipo || a.t === estado.tipo));
+}
+
+function renderKpis(L) {
+  const km = L.reduce((s, a) => s + a.km, 0), seg = L.reduce((s, a) => s + a.s, 0);
+  const cal = L.reduce((s, a) => s + (a.cal || 0), 0);
+  const comFc = L.filter(a => a.fc);
+  const fc = comFc.length ? comFc.reduce((s, a) => s + a.fc * a.s, 0) / comFc.reduce((s, a) => s + a.s, 0) : 0;
+  const corr = L.filter(a => CORRIDA.has(a.t) && a.km > 0);
+  const kmC = corr.reduce((s, a) => s + a.km, 0), sC = corr.reduce((s, a) => s + a.s, 0);
+  const tiles = [
+    ["Atividades", nf0.format(L.length), ""],
+    ["Distância", fmtKm(km), "km"],
+    ["Tempo total", fmtHoras(seg), "h"],
+    ["Calorias", nf0.format(cal), "kcal"],
+    ["FC média", fc ? nf0.format(fc) : "—", fc ? "bpm" : ""],
+    ["Ritmo médio de corrida", corr.length ? fmtPace(sC / kmC) : "—", corr.length ? "/km" : ""],
+  ];
+  $("kpis").innerHTML = tiles.map(([l, v, u]) =>
+    `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}${u ? `<small>${u}</small>` : ""}</div></div>`).join("");
+}
+
+// Agrupa conforme os filtros: com mês escolhido → por dia; com ano → 12 meses; sem ano → mês a mês do histórico
+function buckets(L) {
+  const m = METRICAS[estado.metrica];
+  let chaves, rotulo, longo, chaveDe;
+  if (estado.mes && estado.ano) {
+    const dias = new Date(+estado.ano, +estado.mes, 0).getDate();
+    chaves = Array.from({ length: dias }, (_, i) => String(i + 1).padStart(2, "0"));
+    chaveDe = a => a.d.slice(8, 10);
+    rotulo = k => String(+k);
+    longo = k => `${+k} de ${MESES_LONGOS[+estado.mes - 1].toLowerCase()} de ${estado.ano}`;
+    $("tituloEvol").textContent = `${m.rot} por dia`;
+  } else if (estado.mes) {
+    const anos = [...new Set(DADOS.map(a => a.d.slice(0, 4)))].sort();
+    chaves = anos; chaveDe = a => a.d.slice(0, 4); rotulo = k => k;
+    longo = k => `${MESES_LONGOS[+estado.mes - 1]} de ${k}`;
+    $("tituloEvol").textContent = `${m.rot} em ${MESES_LONGOS[+estado.mes - 1].toLowerCase()}, por ano`;
+  } else if (estado.ano) {
+    chaves = MESES.map((_, i) => String(i + 1).padStart(2, "0"));
+    chaveDe = a => a.d.slice(5, 7); rotulo = k => MESES[+k - 1];
+    longo = k => `${MESES_LONGOS[+k - 1]} de ${estado.ano}`;
+    $("tituloEvol").textContent = `${m.rot} por mês`;
+  } else {
+    const ds = DADOS.map(a => a.d.slice(0, 7)).sort();
+    chaves = [];
+    if (ds.length) { let [y, mo] = ds[0].split("-").map(Number); const [y2, m2] = ds[ds.length - 1].split("-").map(Number);
+      while (y < y2 || (y === y2 && mo <= m2)) { chaves.push(`${y}-${String(mo).padStart(2, "0")}`); if (++mo > 12) { mo = 1; y++; } } }
+    chaveDe = a => a.d.slice(0, 7);
+    // poucos meses: "mai/25"; histórico longo: só o ano, em janeiro
+    rotulo = k => chaves.length <= 16 ? `${MESES[+k.slice(5) - 1]}/${k.slice(2, 4)}` : (k.endsWith("-01") ? k.slice(0, 4) : "");
+    longo = k => `${MESES_LONGOS[+k.slice(5) - 1]} de ${k.slice(0, 4)}`;
+    $("tituloEvol").textContent = `${m.rot} por mês`;
+  }
+  const soma = Object.fromEntries(chaves.map(k => [k, { v: 0, n: 0 }]));
+  L.forEach(a => { const k = chaveDe(a); if (soma[k]) { soma[k].v += m.val(a); soma[k].n++; } });
+  return chaves.map(k => ({ k, rot: rotulo(k), longo: longo(k), v: soma[k].v, n: soma[k].n }));
+}
+
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const f = v / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+
+const tip = $("tip");
+function mostrarTip(e, html) { tip.innerHTML = html; tip.style.display = "block";
+  const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY - r.height - 10;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14; if (y < 8) y = e.clientY + 16;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function esconderTip() { tip.style.display = "none"; }
+
+function renderEvol(L) {
+  const B = buckets(L), m = METRICAS[estado.metrica];
+  if (!L.length) { $("chartEvol").innerHTML = `<div class="empty">Nenhuma atividade com esses filtros.</div>`; return; }
+  const W = 720, H = 280, pl = 44, pr = 8, pt = 12, pb = 26;
+  const max = niceMax(Math.max(...B.map(b => b.v)));
+  const iw = W - pl - pr, ih = H - pt - pb, step = iw / B.length;
+  const bw = Math.max(2, Math.min(36, step - 2));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${$("tituloEvol").textContent}">`;
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4, y = pt + ih - ih * i / 4;
+    s += `<line class="${i ? "gridline" : "baseline"}" x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}"/>`;
+    s += `<text x="${pl - 6}" y="${y + 4}" text-anchor="end">${estado.metrica === "h" ? nf0.format(v) + "h" : v >= 1000 ? nf0.format(v / 1000) + " mil" : (Number.isInteger(v) ? nf0 : nf1).format(v)}</text>`; }
+  const cadaRot = Math.ceil(B.length / 16);
+  B.forEach((b, i) => {
+    const x = pl + i * step + (step - bw) / 2, h = ih * b.v / max, y = pt + ih - h;
+    const r = Math.min(4, bw / 2, h);
+    s += `<rect class="hit" data-i="${i}" x="${pl + i * step}" y="${pt}" width="${step}" height="${ih}"/>`;
+    if (h > 0) s += `<path class="bar" d="M${x},${pt + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${pt + ih} Z"/>`;
+    else s += `<g></g>`;
+    const mostra = B.length <= 16 ? true : (estado.ano || estado.mes) ? i % cadaRot === 0 : !!b.rot;
+    if (mostra && b.rot) s += `<text x="${pl + i * step + step / 2}" y="${H - 8}" text-anchor="middle">${b.rot}</text>`;
+  });
+  s += `</svg>`;
+  $("chartEvol").innerHTML = s;
+  $("chartEvol").querySelectorAll(".hit").forEach(el => {
+    const b = B[+el.dataset.i];
+    el.onmousemove = e => mostrarTip(e, `<b>${b.longo}</b>${m.fmt(b.v)}${estado.metrica !== "n" ? ` · ${b.n} ${b.n === 1 ? "atividade" : "atividades"}` : ""}`);
+    el.onmouseleave = esconderTip;
+  });
+}
+
+function renderTipo(L) {
+  if (!L.length) { $("chartTipo").innerHTML = `<div class="empty">—</div>`; return; }
+  const m = METRICAS[estado.metrica], g = {};
+  L.forEach(a => { g[a.t] = g[a.t] || { v: 0, n: 0 }; g[a.t].v += m.val(a); g[a.t].n++; });
+  let linhas = Object.entries(g).sort((x, y) => y[1].v - x[1].v || y[1].n - x[1].n);
+  if (linhas.length > 8) { const resto = linhas.slice(7).reduce((s, [, o]) => ({ v: s.v + o.v, n: s.n + o.n }), { v: 0, n: 0 });
+    linhas = [...linhas.slice(0, 7), ["__outros", resto]]; }
+  const max = Math.max(...linhas.map(([, o]) => o.v)) || 1;
+  const W = 360, lh = 34, H = linhas.length * lh + 4, lbl = 120;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.rot} por tipo de atividade">`;
+  linhas.forEach(([t, o], i) => {
+    const y = i * lh + 6, w = Math.max(o.v > 0 ? 3 : 0, (W - lbl - 70) * o.v / max), r = Math.min(4, w / 2);
+    const nome = t === "__outros" ? "Outros" : nomeTipo(t);
+    s += `<rect class="hit" data-i="${i}" x="0" y="${y - 4}" width="${W}" height="${lh}"/>`;
+    s += w > 0 ? `<path class="bar" d="M${lbl},${y + 3} H${lbl + w - r} Q${lbl + w},${y + 3} ${lbl + w},${y + 3 + r} V${y + 21 - r} Q${lbl + w},${y + 21} ${lbl + w - r},${y + 21} H${lbl} Z"/>` : `<g></g>`;
+    s += `<text x="${lbl - 8}" y="${y + 16}" text-anchor="end" style="fill:var(--text-primary);font-size:12px">${nome.length > 18 ? nome.slice(0, 17) + "…" : nome}</text>`;
+    s += `<text x="${lbl + w + 6}" y="${y + 16}">${m.fmt(o.v)}</text>`;
+  });
+  s += `</svg>`;
+  $("chartTipo").innerHTML = s;
+  $("chartTipo").querySelectorAll(".hit").forEach(el => {
+    const [t, o] = linhas[+el.dataset.i];
+    el.onmousemove = e => mostrarTip(e, `<b>${t === "__outros" ? "Outros" : nomeTipo(t)}</b>${m.fmt(o.v)} · ${o.n} ${o.n === 1 ? "atividade" : "atividades"}`);
+    el.onmouseleave = esconderTip;
+  });
+}
+
+const COLS = [
+  { k: "d", t: "Data", v: a => a.d, f: a => fmtData(a.d) },
+  { k: "n", t: "Atividade", v: a => a.n || "", f: a => esc(a.n || "—") },
+  { k: "t", t: "Tipo", v: a => nomeTipo(a.t), f: a => nomeTipo(a.t) },
+  { k: "km", t: "Distância (km)", num: 1, v: a => a.km, f: a => a.km ? nf1.format(a.km) : "—" },
+  { k: "s", t: "Duração", num: 1, v: a => a.s, f: a => fmtDur(a.s) },
+  { k: "pace", t: "Ritmo (/km)", num: 1, v: a => a.km > 0.2 ? a.s / a.km : Infinity, f: a => a.km > 0.2 ? fmtPace(a.s / a.km) : "—" },
+  { k: "fc", t: "FC média", num: 1, v: a => a.fc || 0, f: a => a.fc ? nf0.format(a.fc) : "—" },
+  { k: "cal", t: "Calorias", num: 1, v: a => a.cal || 0, f: a => a.cal ? nf0.format(a.cal) : "—" },
+  { k: "elev", t: "Subida (m)", num: 1, v: a => a.elev || 0, f: a => a.elev ? nf0.format(a.elev) : "—" },
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderTabela(L) {
+  const { col, dir } = estado.ordem, c = COLS.find(x => x.k === col);
+  const ord = [...L].sort((a, b) => { const x = c.v(a), y = c.v(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+  $("tituloTabela").textContent = `Atividades (${nf0.format(L.length)})`;
+  $("tabela").innerHTML = `<thead><tr>${COLS.map(x =>
+    `<th class="${x.num ? "num" : ""}" data-k="${x.k}" tabindex="0" ${x.k === col ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${x.t}</th>`).join("")}</tr></thead>` +
+    `<tbody>${ord.slice(0, estado.limite).map(a => `<tr>${COLS.map(x => `<td class="${x.num ? "num" : ""}">${x.f(a)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  $("maisBtn").style.display = L.length > estado.limite ? "" : "none";
+  $("tabela").querySelectorAll("th").forEach(th => {
+    const ordenar = () => { const k = th.dataset.k;
+      estado.ordem = { col: k, dir: estado.ordem.col === k ? -estado.ordem.dir : (k === "n" || k === "t" || k === "pace" ? 1 : -1) };
+      renderTabela(filtrados()); };
+    th.onclick = ordenar; th.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ordenar(); } };
+  });
+}
+
+let abaAtual = "geral";
+function render() {
+  if (abaAtual === "comp") { renderComp(); return; }
+  if (abaAtual === "rel") { renderRelatorio(); return; }
+  if (abaAtual === "perfil") { renderPerfil(); return; }
+  const L = filtrados();
+  renderKpis(L); renderEvol(L); renderTipo(L); renderTabela(L);
+}
+const ABAS = { geral: ["abaGeral", "painelGeral"], perfil: ["abaPerfil", "painelPerfil"], comp: ["abaComp", "painelComp"], rel: ["abaRel", "painelRel"] };
+function trocarAba(aba) {
+  abaAtual = aba;
+  for (const [k, [b, p]] of Object.entries(ABAS)) { $(b).setAttribute("aria-selected", k === aba); $(p).hidden = k !== aba; }
+  $("barraFiltros").hidden = aba === "rel" || aba === "perfil";
+  $("lblTipo").hidden = aba !== "geral";
+  $("lblCTipo").hidden = aba !== "comp";
+  esconderTip(); render();
+}
+for (const [k, [b]] of Object.entries(ABAS)) $(b).onclick = () => trocarAba(k);
+
+DADOS.forEach(a => { for (const k of ["km", "cal", "fc", "elev", "s"]) a[k] = a[k] || 0; });
+DADOS.sort((a, b) => a.d < b.d ? 1 : -1);
+const datas = DADOS.map(a => a.d).sort();
+$("sub").textContent = DADOS.length
+  ? `${nf0.format(DADOS.length)} atividades de ${fmtData(datas[0])} a ${fmtData(datas[datas.length - 1])}`
+  : "Nenhuma atividade encontrada.";
+$("rodape").textContent = `Dados do Garmin Connect · gerado em ${GERADO_EM}`;
+montarFiltros();
+</script>
+<script>
+/* ===================== Comparar e evolução ===================== */
+const GRUPOS = {
+  "g:corrida": { rot: "Todas as corridas", tipos: CORRIDA },
+  "g:natacao": { rot: "Toda natação", tipos: new Set(["lap_swimming", "open_water_swimming"]) },
+  "g:bike":    { rot: "Todo ciclismo", tipos: new Set(["cycling", "indoor_cycling", "road_biking", "mountain_biking", "virtual_ride"]) },
+};
+const EXERC = {
+  UNKNOWN: "Não identificado", SIT_UP: "Abdominal", CRUNCH: "Abdominal (crunch)", ROW: "Remada", CURL: "Rosca",
+  LATERAL_RAISE: "Elevação lateral", BENCH_PRESS: "Supino", SQUAT: "Agachamento", FLYE: "Crucifixo",
+  TRICEPS_EXTENSION: "Tríceps", PULL_UP: "Barra fixa / puxada", DEADLIFT: "Levantamento terra", PUSH_UP: "Flexão",
+  SHOULDER_PRESS: "Desenvolvimento", LUNGE: "Avanço", PLANK: "Prancha", LEG_CURL: "Mesa flexora",
+  LEG_RAISE: "Elevação de pernas", CALF_RAISE: "Panturrilha", HIP_RAISE: "Elevação de quadril", CORE: "Core",
+  CARDIO: "Cardio", SHRUG: "Encolhimento", CHOP: "Rotação de tronco", HIP_STABILITY: "Estabilidade de quadril",
+  PLYO: "Pliometria", OLYMPIC_LIFT: "Levantamento olímpico", CARRY: "Carregada",
+};
+const nomeEx = c => EXERC[c] || c.replace(/_/g, " ").toLowerCase().replace(/^./, x => x.toUpperCase());
+const fmtMMSS = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`; };
+const nfd = d => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// estado do filtro de exercício (usado pelas métricas de força)
+const comp = { tipo: "", met: "", ex: "", agrup: "cada", pA: [], pB: [], a1: "", a2: "" };
+
+function exDe(a) { const e = a.ex || []; return comp.ex ? e.filter(x => x[0] === comp.ex) : e; }
+const pos = v => (typeof v === "number" && isFinite(v) && v > 0) ? v : null;
+
+// catálogo de métricas. dir: 1 = maior é melhor, -1 = menor é melhor, 0 = neutro. tipo: tempo (m:ss), dur (h:mm), num
+const MET = [
+  { k: "s",     r: "Duração", tipo: "dur", dir: 0 },
+  { k: "km",    r: "Distância", u: "km", dec: 2, dir: 0 },
+  { k: "pace",  r: "Ritmo médio", tipo: "tempo", u: "/km", dir: -1, inv: 1 },
+  { k: "vel",   r: "Velocidade média", u: "km/h", dec: 1, dir: 1 },
+  { k: "p100",  r: "Ritmo por 100 m", tipo: "tempo", u: "/100 m", dir: -1, inv: 1 },
+  { k: "fc",    r: "FC média", u: "bpm", dir: 0 },
+  { k: "fcx",   r: "FC máxima", u: "bpm", dir: 0 },
+  { k: "efi",   r: "Eficiência (metros por batimento)", u: "m/bat", dec: 2, dir: 1,
+    g: a => a.km && a.fc && a.s ? a.km * 1000 / (a.fc * a.s / 60) : null },
+  { k: "z12",   r: "% do tempo em Z1–Z2 (leve)", u: "%", dir: 0,
+    g: a => a.z ? (a.z[0] + a.z[1]) / a.z.reduce((x, y) => x + y, 0) * 100 : null },
+  { k: "z3",    r: "% do tempo em Z3 (moderado)", u: "%", dir: 0,
+    g: a => a.z ? a.z[2] / a.z.reduce((x, y) => x + y, 0) * 100 : null },
+  { k: "z45",   r: "% do tempo em Z4–Z5 (intenso)", u: "%", dir: 0,
+    g: a => a.z ? (a.z[3] + a.z[4]) / a.z.reduce((x, y) => x + y, 0) * 100 : null },
+  { k: "cal",   r: "Calorias", u: "kcal", dir: 0 },
+  { k: "kcm",   r: "Calorias por minuto", u: "kcal/min", dec: 1, dir: 0, g: a => a.cal && a.s ? a.cal / (a.s / 60) : null },
+  { k: "te",    r: "Efeito de treino aeróbico", dec: 1, dir: 0 },
+  { k: "tan",   r: "Efeito de treino anaeróbico", dec: 1, dir: 0 },
+  { k: "vo2",   r: "VO2 máx", dir: 1 },
+  { k: "cad",   r: "Cadência", u: "passos/min", dir: 0 },
+  { k: "pas",   r: "Comprimento da passada", u: "cm", dir: 0 },
+  { k: "gct",   r: "Tempo de contato com o solo", u: "ms", dir: -1 },
+  { k: "ov",    r: "Oscilação vertical", u: "cm", dec: 1, dir: -1 },
+  { k: "vr",    r: "Razão vertical", u: "%", dec: 1, dir: -1 },
+  { k: "pot",   r: "Potência média", u: "W", dir: 0 },
+  { k: "potn",  r: "Potência normalizada", u: "W", dir: 0 },
+  { k: "b1",    r: "Melhor 1 km", tipo: "tempo", dir: -1, inv: 1 },
+  { k: "b5",    r: "Melhor 5 km", tipo: "tempo", dir: -1, inv: 1 },
+  { k: "b10",   r: "Melhor 10 km", tipo: "tempo", dir: -1, inv: 1 },
+  { k: "b100",  r: "Melhor 100 m", tipo: "tempo", dir: -1, inv: 1 },
+  { k: "swolf", r: "SWOLF", dir: -1 },
+  { k: "brc",   r: "Cadência de braçada", u: "braç/min", dir: 0 },
+  { k: "bd",    r: "Distância por braçada", u: "m", dec: 2, dir: 1 },
+  { k: "se",    r: "Séries", dir: 1, g: a => a.ex ? (comp.ex ? exDe(a).reduce((s, x) => s + x[1], 0) : a.se) : null },
+  { k: "re",    r: "Repetições", dir: 1, g: a => a.ex ? (comp.ex ? exDe(a).reduce((s, x) => s + x[2], 0) : a.re) : null },
+  { k: "rps",   r: "Repetições por série", dec: 1, dir: 0, g: a => {
+      if (!a.ex) return null; const e = exDe(a), s = e.reduce((t, x) => t + x[1], 0); return s ? e.reduce((t, x) => t + x[2], 0) / s : null; } },
+  { k: "vol",   r: "Volume (kg × repetições)", u: "kg", dir: 1, g: a => a.ex ? exDe(a).reduce((s, x) => s + x[3], 0) : null },
+  { k: "cmax",  r: "Carga máxima", u: "kg", dec: 1, dir: 1, g: a => a.ex ? Math.max(0, ...exDe(a).map(x => x[4])) : null },
+  { k: "elev",  r: "Subida acumulada", u: "m", dir: 0 },
+  { k: "passos",r: "Passos", dir: 0 },
+  { k: "imv",   r: "Minutos de intensidade vigorosa", u: "min", dir: 0 },
+  { k: "imm",   r: "Minutos de intensidade moderada", u: "min", dir: 0 },
+  { k: "bb",    r: "Body Battery gasto", dir: 0 },
+];
+const METK = Object.fromEntries(MET.map(m => [m.k, m]));
+const val = (m, a) => pos(m.g ? m.g(a) : a[m.k]);
+function fmtV(m, v, unidade = true) {
+  if (v == null) return "—";
+  if (m.tipo === "tempo") return fmtMMSS(v) + (unidade && m.u ? " " + m.u : "");
+  if (m.tipo === "dur") return fmtDur(v);
+  return nfd(m.dec || 0).format(v) + (unidade && m.u ? " " + m.u : "");
+}
+
+function doTipo(a, tipo) { return !tipo ? true : GRUPOS[tipo] ? GRUPOS[tipo].tipos.has(a.t) : a.t === tipo; }
+const daSelecao = () => DADOS.filter(a => doTipo(a, comp.tipo) && (!comp.ex || (a.ex || []).some(x => x[0] === comp.ex)));
+const metDisponiveis = L => MET.filter(m => L.filter(a => val(m, a) != null).length >= 2);
+
+function montarComp() {
+  const cont = {}; DADOS.forEach(a => cont[a.t] = (cont[a.t] || 0) + 1);
+  const tipos = Object.keys(cont).sort((x, y) => cont[y] - cont[x]);
+  let html = "";
+  for (const [g, o] of Object.entries(GRUPOS)) {
+    const n = DADOS.filter(a => o.tipos.has(a.t)).length;
+    const nt = [...o.tipos].filter(t => cont[t]).length;
+    if (nt > 1) html += `<option value="${g}">${o.rot} (${n})</option>`;
+  }
+  html += tipos.map(t => `<option value="${t}">${nomeTipo(t)} (${cont[t]})</option>`).join("");
+  $("cTipo").innerHTML = html;
+  comp.tipo = $("cTipo").querySelector('[value="g:corrida"]') ? "g:corrida" : cont.running ? "running" : tipos[0];
+  $("cTipo").value = comp.tipo;
+  $("cTipo").onchange = e => { comp.tipo = e.target.value; comp.ex = ""; comp.met = ""; comp.pA = []; comp.a1 = comp.a2 = ""; renderComp(); };
+  $("cAgrup").innerHTML = [["cada", "Cada atividade"], ["sem", "Por semana"], ["mes", "Por mês"]].map(([k, t]) =>
+    `<button type="button" data-k="${k}" aria-pressed="${k === comp.agrup}">${t}</button>`).join("");
+  $("cAgrup").onclick = e => { const b = e.target.closest("button"); if (!b) return; comp.agrup = b.dataset.k;
+    $("cAgrup").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderGrafico(); };
+  $("cMet").onchange = e => { comp.met = e.target.value; renderGrafico(); };
+  $("cEx").onchange = e => { comp.ex = e.target.value; comp.pA = []; comp.a1 = comp.a2 = ""; renderComp(); };
+  for (const id of ["pAde", "pAate", "pBde", "pBate"]) $(id).onchange = () => {
+    comp.pA = [$("pAde").value, $("pAate").value]; comp.pB = [$("pBde").value, $("pBate").value]; renderPeriodos(); };
+  $("a1").onchange = e => { comp.a1 = e.target.value; renderDuas(); };
+  $("a2").onchange = e => { comp.a2 = e.target.value; renderDuas(); };
+}
+
+function renderComp() {
+  const ehForca = comp.tipo === "strength_training";
+  $("lblEx").hidden = !ehForca; $("cardEx").hidden = !ehForca;
+  if (ehForca) {
+    const c = {}; DADOS.filter(a => a.t === "strength_training").forEach(a => (a.ex || []).forEach(x => c[x[0]] = (c[x[0]] || 0) + 1));
+    $("cEx").innerHTML = `<option value="">Todos os exercícios</option>` +
+      Object.keys(c).sort((x, y) => c[y] - c[x]).map(k => `<option value="${k}">${nomeEx(k)} (${c[k]} treinos)</option>`).join("");
+    $("cEx").value = comp.ex;
+  }
+  const L = daSelecao();
+  const mets = metDisponiveis(L);
+  if (!mets.find(m => m.k === comp.met)) comp.met = (mets.find(m => ehForca ? m.k === "vol" : CORRIDA.has(L[0]?.t) ? m.k === "pace" : m.k === "fc") || mets[0] || {}).k || "";
+  $("cMet").innerHTML = mets.map(m => `<option value="${m.k}">${m.r}</option>`).join("");
+  $("cMet").value = comp.met;
+  renderGrafico(); renderPeriodos(); renderDuas(); if (ehForca) renderExercicios();
+}
+
+// ---------- gráfico de evolução ----------
+function semanaDe(d) { const dt = new Date(d.slice(0, 10) + "T12:00:00"); const dw = (dt.getDay() + 6) % 7; dt.setDate(dt.getDate() - dw); return dt.toISOString().slice(0, 10); }
+function passoBonito(bruto, tempo) {
+  if (tempo) { for (const p of [1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200]) if (p >= bruto) return p; return 7200; }
+  const e = Math.pow(10, Math.floor(Math.log10(bruto || 1))), f = bruto / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+}
+
+function renderGrafico() {
+  const m = METK[comp.met];
+  const box = $("cChart");
+  if (!m) { box.innerHTML = `<div class="empty">Sem métricas suficientes para este tipo.</div>`; $("cLegenda").innerHTML = ""; $("cResumo").textContent = ""; return; }
+  $("cTitulo").textContent = `${m.r}${comp.ex ? " — " + nomeEx(comp.ex) : ""}`;
+  const L = daSelecao().filter(a => (!estado.ano || a.d.startsWith(estado.ano)) && (!estado.mes || a.d.slice(5, 7) === estado.mes))
+    .map(a => ({ a, d: a.d, v: val(m, a) })).filter(p => p.v != null).sort((x, y) => x.d < y.d ? -1 : 1);
+  if (L.length < 1) { box.innerHTML = `<div class="empty">Nenhuma atividade com essa métrica no período filtrado.</div>`; $("cLegenda").innerHTML = ""; $("cResumo").textContent = ""; return; }
+
+  // pontos individuais + linha (média móvel de 5, ou média por semana/mês)
+  let linha, nomeLinha;
+  if (comp.agrup === "cada") {
+    // mediana (não média) das últimas 5: uma atividade atípica não puxa a linha
+    linha = L.map((p, i) => { const j = L.slice(Math.max(0, i - 4), i + 1).map(x => x.v).sort((x, y) => x - y);
+      const k = j.length >> 1; return { d: p.d, v: j.length % 2 ? j[k] : (j[k - 1] + j[k]) / 2 }; });
+    nomeLinha = "Mediana das últimas 5";
+  } else {
+    const g = {};
+    L.forEach(p => { const k = comp.agrup === "sem" ? semanaDe(p.d) : p.d.slice(0, 7) + "-15"; (g[k] = g[k] || []).push(p.v); });
+    linha = Object.keys(g).sort().map(k => ({ d: k + " 12:00", v: g[k].reduce((s, x) => s + x, 0) / g[k].length, n: g[k].length, k }));
+    nomeLinha = comp.agrup === "sem" ? "Média por semana" : "Média por mês";
+  }
+  $("cLegenda").innerHTML = `<span><i class="dot"></i>Cada atividade</span><span><i class="ln"></i>${nomeLinha}</span>` +
+    (m.inv ? `<span>Eixo invertido: mais rápido fica em cima</span>` : "");
+
+  const W = 1100, H = 320, pl = 62, pr = 14, pt = 14, pb = 28, iw = W - pl - pr, ih = H - pt - pb;
+  const ts = d => new Date(d.replace(" ", "T")).getTime();
+  let t0 = ts(L[0].d), t1 = ts(L[L.length - 1].d); if (t1 - t0 < 864e5 * 7) { t0 -= 864e5 * 3; t1 += 864e5 * 3; }
+  // escala robusta: valores muito fora da curva (ex.: corrida com pausas) ficam presos na borda, como círculo vazado
+  const vs = L.map(p => p.v).sort((x, y) => x - y), q = f => vs[Math.round(f * (vs.length - 1))];
+  let lo = vs.length >= 20 ? q(0.03) : vs[0], hi = vs.length >= 20 ? q(0.97) : vs[vs.length - 1];
+  lo = Math.min(lo, ...linha.map(p => p.v)); hi = Math.max(hi, ...linha.map(p => p.v));
+  const pad = (hi - lo) * 0.08 || Math.max(1, hi * 0.05); lo = Math.max(0, lo - pad); hi += pad;
+  const step = passoBonito((hi - lo) / 5, m.tipo === "tempo" || m.tipo === "dur");
+  const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+  const X = d => pl + (ts(d) - t0) / (t1 - t0) * iw;
+  const Y = v => { v = Math.min(hi, Math.max(lo, v)); return m.inv ? pt + (v - lo) / (hi - lo) * ih : pt + ih - (v - lo) / (hi - lo) * ih; };
+  const fora = v => v < lo || v > hi;
+  const rotY = v => m.tipo === "tempo" ? fmtMMSS(v) : m.tipo === "dur" ? fmtDur(v) : nfd(step < 1 ? 1 : 0).format(v);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc($("cTitulo").textContent)} ao longo do tempo">`;
+  ticks.forEach(v => { s += `<line class="gridline" x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end">${rotY(v)}</text>`; });
+  s += `<line class="baseline" x1="${pl}" x2="${W - pr}" y1="${pt + ih}" y2="${pt + ih}"/>`;
+  // rótulos de mês no eixo x
+  const dm = new Date(t0); dm.setDate(1); dm.setHours(0, 0, 0, 0); if (dm.getTime() < t0) dm.setMonth(dm.getMonth() + 1);
+  const meses = []; while (dm.getTime() <= t1) { meses.push(new Date(dm)); dm.setMonth(dm.getMonth() + 1); }
+  const pularM = Math.ceil(meses.length / 13);
+  meses.forEach((d, i) => { if (i % pularM) return; const x = pl + (d.getTime() - t0) / (t1 - t0) * iw;
+    s += `<line class="gridline" x1="${x}" x2="${x}" y1="${pt + ih}" y2="${pt + ih + 4}"/><text x="${x}" y="${H - 8}" text-anchor="middle">${MESES[d.getMonth()]}${d.getMonth() === 0 || i === 0 ? "/" + String(d.getFullYear()).slice(2) : ""}</text>`; });
+  s += `<g class="dots">${L.map(p => `<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4"${fora(p.v) ? ' class="out"' : ""}/>`).join("")}</g>`;
+  if (linha.length > 1) s += `<path class="trend" d="${linha.map((p, i) => `${i ? "L" : "M"}${X(p.d).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}"/>`;
+  if (comp.agrup !== "cada") s += linha.map(p => `<circle class="trend-pt" cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4.5"/>`).join("");
+  s += `<line class="cross" id="cCross" y1="${pt}" y2="${pt + ih}" style="display:none"/><circle class="hl" id="cHl" r="6" style="display:none"/>`;
+  s += `<rect id="cHit" x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  box.innerHTML = s;
+  if (L.some(p => fora(p.v))) $("cLegenda").innerHTML += `<span><i class="oc"></i>Fora da escala (passe o mouse para ver o valor)</span>`;
+
+  const svg = box.querySelector("svg"), cross = $("cCross"), hl = $("cHl");
+  const alvo = comp.agrup === "cada" ? L.map((p, i) => ({ ...p, m: linha[i].v })) : linha;
+  $("cHit").onmousemove = e => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W;
+    let best = alvo[0], bd = Infinity; for (const p of alvo) { const dd = Math.abs(X(p.d) - x); if (dd < bd) { bd = dd; best = p; } }
+    const cx = X(best.d), cy = Y(best.v);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.style.display = "";
+    hl.setAttribute("cx", cx); hl.setAttribute("cy", cy); hl.style.display = "";
+    const html = comp.agrup === "cada"
+      ? `<b>${fmtData(best.d)} · ${esc(best.a.n || nomeTipo(best.a.t))}</b>${m.r}: ${fmtV(m, best.v)}<br><span class="muted">Mediana das últimas 5: ${fmtV(m, best.m)}</span>`
+      : `<b>${comp.agrup === "sem" ? "Semana de " + fmtData(best.k) : MESES_LONGOS[+best.k.slice(5, 7) - 1] + " de " + best.k.slice(0, 4)}</b>${m.r}: ${fmtV(m, best.v)} (média)<br><span class="muted">${best.n} ${best.n === 1 ? "atividade" : "atividades"}</span>`;
+    mostrarTip(e, html);
+  };
+  $("cHit").onmouseleave = () => { cross.style.display = hl.style.display = "none"; esconderTip(); };
+
+  // resumo da tendência: primeiras 5 vs últimas 5
+  const n = Math.min(5, Math.floor(L.length / 2));
+  if (n >= 1) {
+    const ini = L.slice(0, n).reduce((s, p) => s + p.v, 0) / n, fim = L.slice(-n).reduce((s, p) => s + p.v, 0) / n;
+    $("cResumo").innerHTML = `Das ${n === 1 ? "primeira" : n + " primeiras"} para ${n === 1 ? "a última" : "as " + n + " últimas"} atividades do período: ` +
+      `<b>${fmtV(m, ini)}</b> → <b>${fmtV(m, fim)}</b> ${variacao(m, ini, fim)}`;
+  } else $("cResumo").textContent = "";
+}
+
+function variacao(m, a, b) {
+  if (a == null || b == null) return `<span class="muted">—</span>`;
+  const pct = (b - a) / a * 100;
+  const txt = `${pct > 0 ? "+" : ""}${nfd(Math.abs(pct) < 10 ? 1 : 0).format(pct)}%`;
+  if (Math.abs(pct) < 1 || !m.dir) return `<span class="muted">(${txt})</span>`;
+  const melhor = (pct > 0) === (m.dir > 0);
+  return `<span class="${melhor ? "good" : "bad"}">(${txt} ${melhor ? "▲ melhorou" : "▼ piorou"})</span>`;
+}
+
+// ---------- dois períodos ----------
+function mesesDe(L) { return [...new Set(L.map(a => a.d.slice(0, 7)))].sort(); }
+const rotMes = k => `${MESES[+k.slice(5) - 1]}/${k.slice(0, 4)}`;
+function renderPeriodos() {
+  const L = daSelecao(), ms = mesesDe(L);
+  if (!ms.length) { $("tPeriodos").innerHTML = ""; return; }
+  const ok = p => p.length === 2 && ms.includes(p[0]) && ms.includes(p[1]);
+  if (!ok(comp.pA) || !ok(comp.pB)) {
+    const q = Math.max(1, Math.min(3, Math.floor(ms.length / 2)));
+    comp.pA = [ms[0], ms[q - 1]]; comp.pB = [ms[ms.length - q], ms[ms.length - 1]];
+  }
+  const opts = ms.map(k => `<option value="${k}">${rotMes(k)}</option>`).join("");
+  [["pAde", comp.pA[0]], ["pAate", comp.pA[1]], ["pBde", comp.pB[0]], ["pBate", comp.pB[1]]].forEach(([id, v]) => { $(id).innerHTML = opts; $(id).value = v; });
+  const noP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return L.filter(a => a.d.slice(0, 7) >= x && a.d.slice(0, 7) <= y); };
+  const A = noP(comp.pA), B = noP(comp.pB);
+  const semanas = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]];
+    const d0 = new Date(x + "-01"), d1 = new Date(y + "-01"); d1.setMonth(d1.getMonth() + 1); return (d1 - d0) / (7 * 864e5); };
+  const media = (m, X) => { const v = X.map(a => val(m, a)).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+  const freq = { r: "Atividades por semana", dec: 1, dir: 1 };
+  let rows = `<tr><td class="lbl">Nº de atividades</td><td class="num">${A.length}</td><td class="num">${B.length}</td><td class="num">${variacao({ dir: 0 }, A.length || null, B.length || null)}</td></tr>`;
+  const fA = A.length / semanas(comp.pA), fB = B.length / semanas(comp.pB);
+  rows += `<tr><td class="lbl">${freq.r}</td><td class="num">${fmtV(freq, fA || null)}</td><td class="num">${fmtV(freq, fB || null)}</td><td class="num">${variacao(freq, fA || null, fB || null)}</td></tr>`;
+  metDisponiveis(L).forEach(m => {
+    const a = media(m, A), b = media(m, B);
+    rows += `<tr><td class="lbl">${m.r}</td><td class="num">${fmtV(m, a)}</td><td class="num">${fmtV(m, b)}</td><td class="num">${variacao(m, a, b)}</td></tr>`;
+  });
+  const rp = p => p[0] === p[1] ? rotMes(p[0]) : `${rotMes(p[0])} – ${rotMes(p[1])}`;
+  $("tPeriodos").innerHTML = `<thead><tr><th>Métrica</th><th class="num">A: ${rp(comp.pA)}</th><th class="num">B: ${rp(comp.pB)}</th><th class="num">Variação de A para B</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+// ---------- duas atividades ----------
+function renderDuas() {
+  const L = daSelecao().slice().sort((x, y) => x.d < y.d ? 1 : -1);
+  if (!L.length) { $("tAtiv").innerHTML = ""; $("a1").innerHTML = $("a2").innerHTML = ""; return; }
+  const ids = L.map(a => String(a.id));
+  if (!ids.includes(comp.a1)) comp.a1 = ids[0];
+  if (!ids.includes(comp.a2)) comp.a2 = ids[Math.min(ids.length - 1, 1)];
+  const resumo = a => [a.km ? nf1.format(a.km) + " km" : "", fmtDur(a.s), a.fc ? a.fc + " bpm" : "", a.ex ? (a.se || 0) + " séries" : ""].filter(Boolean).join(" · ");
+  const opts = L.map(a => `<option value="${a.id}">${fmtData(a.d)} ${a.d.slice(11, 16)} — ${esc((a.n || nomeTipo(a.t)).slice(0, 40))} (${resumo(a)})</option>`).join("");
+  $("a1").innerHTML = opts; $("a2").innerHTML = opts; $("a1").value = comp.a1; $("a2").value = comp.a2;
+  const x = L.find(a => String(a.id) === comp.a1), y = L.find(a => String(a.id) === comp.a2);
+  let rows = "";
+  metDisponiveis(L).forEach(m => {
+    const a = val(m, x), b = val(m, y); if (a == null && b == null) return;
+    rows += `<tr><td class="lbl">${m.r}</td><td class="num">${fmtV(m, a)}</td><td class="num">${fmtV(m, b)}</td><td class="num">${variacao(m, a, b)}</td></tr>`;
+  });
+  $("tAtiv").innerHTML = `<thead><tr><th>Métrica</th><th class="num">Atividade 1 (${fmtData(x.d)})</th><th class="num">Atividade 2 (${fmtData(y.d)})</th><th class="num">Variação de 1 para 2</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+// ---------- exercícios (musculação) ----------
+function renderExercicios() {
+  const S = DADOS.filter(a => a.t === "strength_training").slice().sort((x, y) => x.d < y.d ? -1 : 1);
+  const por = {};
+  S.forEach(a => (a.ex || []).forEach(x => (por[x[0]] = por[x[0]] || []).push({ d: a.d, se: x[1], re: x[2], vol: x[3], cm: x[4] })));
+  const med = (arr, k) => arr.reduce((s, o) => s + o[k], 0) / arr.length;
+  const linhas = Object.entries(por).sort((x, y) => y[1].length - x[1].length).map(([c, arr]) => {
+    const ini = arr.slice(0, 3), fim = arr.slice(-3);
+    return { c, n: arr.length, se: arr.reduce((s, o) => s + o.se, 0), re: arr.reduce((s, o) => s + o.re, 0),
+      cmI: med(ini, "cm"), cmF: med(fim, "cm"), reI: med(ini, "re"), reF: med(fim, "re"), vI: med(ini, "vol"), vF: med(fim, "vol"),
+      d0: arr[0].d, d1: arr[arr.length - 1].d };
+  });
+  const cm = METK.cmax, rr = METK.re, vv = METK.vol;
+  $("tEx").innerHTML = `<thead><tr><th>Exercício</th><th class="num">Treinos</th><th class="num">Séries</th><th class="num">Repetições</th>
+    <th class="num">Carga máx.: início → recente</th><th class="num">Repetições/treino: início → recente</th><th class="num">Volume/treino: início → recente</th></tr></thead><tbody>` +
+    linhas.map(o => `<tr data-c="${o.c}" style="cursor:pointer" tabindex="0" title="Ver no gráfico"><td class="lbl">${nomeEx(o.c)}<br><span class="muted" style="font-size:12px">${fmtData(o.d0)} a ${fmtData(o.d1)}</span></td>
+      <td class="num">${o.n}</td><td class="num">${nf0.format(o.se)}</td><td class="num">${nf0.format(o.re)}</td>
+      <td class="num">${fmtV(cm, o.cmI || null)} → ${fmtV(cm, o.cmF || null)}<br>${o.n > 3 ? variacao(cm, o.cmI || null, o.cmF || null) : ""}</td>
+      <td class="num">${nf0.format(o.reI)} → ${nf0.format(o.reF)}<br>${o.n > 3 ? variacao(rr, o.reI || null, o.reF || null) : ""}</td>
+      <td class="num">${fmtV(vv, o.vI || null)} → ${fmtV(vv, o.vF || null)}<br>${o.n > 3 ? variacao(vv, o.vI || null, o.vF || null) : ""}</td></tr>`).join("") + `</tbody>`;
+  $("tEx").querySelectorAll("tr[data-c]").forEach(tr => {
+    const ir = () => { comp.ex = tr.dataset.c; comp.met = "cmax"; comp.pA = []; comp.a1 = comp.a2 = ""; renderComp(); $("cTitulo").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    tr.onclick = ir; tr.onkeydown = e => { if (e.key === "Enter") ir(); };
+  });
+}
+
+// ===================== Perfil =====================
+const PERFIL = /*__PERFIL__*/{};
+const SEXO = { MALE: "Masculino", FEMALE: "Feminino" };
+const PREV_ROT = ["5 km", "10 km", "Meia maratona", "Maratona"];
+function idadeHoje() { if (!PERFIL.nasc) return null; const n = new Date(PERFIL.nasc + "T12:00"), h = new Date();
+  let i = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) i--; return i; }
+const imc = () => PERFIL.ifit?.imc || (PERFIL.peso && PERFIL.alt ? PERFIL.peso / (PERFIL.alt / 100) ** 2 : null);
+function fmtRec(r) { const [, , tipo, v] = r;
+  return tipo === "tempo" ? fmtMMSS(v) : tipo === "dist" ? (v >= 1000 ? nf1.format(v / 1000) + " km" : nf0.format(v) + " m") : nf0.format(v); }
+
+function linhaPerfil() {
+  if (!PERFIL.nome) return "";
+  const it = [PERFIL.nome, idadeHoje() != null ? idadeHoje() + " anos" : "", PERFIL.alt ? nfd(2).format(PERFIL.alt / 100) + " m" : "",
+    PERFIL.peso ? nf0.format(PERFIL.peso) + " kg" : "", PERFIL.vo2 ? "VO2máx " + PERFIL.vo2 : "", PERFIL.relogio || ""].filter(Boolean);
+  return it.join(" · ");
+}
+
+function tilesPerfil(compacto) {
+  const f = PERFIL.ifit || {}, id = idadeHoje(), t = [];
+  if (id != null) t.push(["Idade", id, "anos", PERFIL.sexo ? SEXO[PERFIL.sexo] || "" : ""]);
+  if (f.fitness) t.push(["Idade fitness", nf1.format(f.fitness), "anos",
+    f.cronologica ? `${nf1.format(Math.abs(f.cronologica - f.fitness))} ${f.fitness < f.cronologica ? "anos mais jovem que a idade real" : "anos acima da idade real"}` : ""]);
+  if (PERFIL.alt) t.push(["Altura", nfd(2).format(PERFIL.alt / 100), "m", ""]);
+  if (PERFIL.peso) t.push(["Peso", nf1.format(PERFIL.peso), "kg", "último registrado"]);
+  if (imc()) t.push(["IMC", nf1.format(imc()), "", f.imc_meta ? `meta sugerida pela Garmin: ${nf1.format(f.imc_meta)}` : ""]);
+  if (PERFIL.vo2) t.push(["VO2máx (corrida)", PERFIL.vo2, "", "capacidade aeróbica estimada"]);
+  if (PERFIL.rhrHoje) t.push(["FC de repouso", PERFIL.rhrHoje, "bpm", PERFIL.rhr7 ? `média dos últimos 7 dias: ${PERFIL.rhr7} bpm` : ""]);
+  if (!compacto && f.min_vigorosos_sem) t.push(["Minutos vigorosos", nf0.format(f.min_vigorosos_sem), "por semana", f.dias_vigorosos_sem ? `${nf1.format(f.dias_vigorosos_sem)} dias vigorosos por semana` : ""]);
+  if (PERFIL.relogio) t.push(["Relógio", PERFIL.relogio, "", PERFIL.firmware ? "software " + PERFIL.firmware : ""]);
+  return t.map(([l, v, u, n]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val"${typeof v === "string" && v.length > 6 ? ' style="font-size:19px;line-height:1.25"' : ""}>${v}${u ? `<small>${u}</small>` : ""}</div>${n ? `<div class="lbl" style="font-size:12px;margin-top:2px">${n}</div>` : ""}</div>`).join("");
+}
+
+// gráfico simples de série diária: pontos + mediana móvel de 7 dias
+function serieDiaria(pts, m, rotulo) {
+  if (pts.length < 2) return `<div class="empty">Sem dados suficientes.</div>`;
+  const W = 1100, H = 240, pl = 48, pr = 12, pt = 12, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  const ts = d => new Date(d + "T12:00").getTime(), t0 = ts(pts[0][0]), t1 = ts(pts[pts.length - 1][0]);
+  const vs = pts.map(p => p[1]); let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi - lo) * 0.1 || 2; lo -= pad; hi += pad;
+  const X = d => pl + (ts(d) - t0) / (t1 - t0 || 1) * iw, Y = v => pt + ih - (v - lo) / (hi - lo) * ih;
+  const med = pts.map((p, i) => { const j = pts.slice(Math.max(0, i - 6), i + 1).map(x => x[1]).sort((a, b) => a - b); const k = j.length >> 1; return [p[0], j.length % 2 ? j[k] : (j[k - 1] + j[k]) / 2]; });
+  const step = passoBonito((hi - lo) / 4, false);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${rotulo}">`;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line class="gridline" x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${nf0.format(v)}</text>`;
+  const dm = new Date(t0); dm.setDate(1); if (dm.getTime() < t0) dm.setMonth(dm.getMonth() + 1);
+  for (; dm.getTime() <= t1; dm.setMonth(dm.getMonth() + 1)) { const x = pl + (dm.getTime() - t0) / (t1 - t0) * iw;
+    s += `<text x="${x}" y="${H - 8}" text-anchor="middle">${MESES[dm.getMonth()]}${dm.getMonth() === 0 ? "/" + String(dm.getFullYear()).slice(2) : ""}</text>`; }
+  s += `<g class="dots">${pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.5"/>`).join("")}</g>`;
+  s += `<path class="trend" d="${med.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ")}"/>`;
+  s += `<line class="cross" y1="${pt}" y2="${pt + ih}" style="display:none"/><circle class="hl" r="5" style="display:none"/><rect class="hitp" x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  return { svg: s, X, Y, W, med };
+}
+
+function renderPerfil() {
+  const box = $("painelPerfil");
+  if (!PERFIL.nome) { box.innerHTML = `<section class="card" style="margin-top:18px"><div class="empty">Sem dados de perfil. Rode <code>python baixar_atividades.py</code> de novo para baixá-los.</div></section>`; return; }
+  const rhr = PERFIL.rhr || [];
+  let rhrHtml = "", rhrRes = "";
+  const g = serieDiaria(rhr, null, "FC de repouso dia a dia");
+  if (typeof g === "object") {
+    rhrHtml = g.svg;
+    const n = Math.min(30, Math.floor(rhr.length / 2));
+    const a = rhr.slice(0, n).reduce((s, x) => s + x[1], 0) / n, b = rhr.slice(-n).reduce((s, x) => s + x[1], 0) / n;
+    rhrRes = `Média dos ${n} primeiros dias: <b>${nf0.format(a)} bpm</b> → dos ${n} últimos: <b>${nf0.format(b)} bpm</b> ${variacao({ dir: -1 }, a, b)}`;
+  } else rhrHtml = g;
+  const pm = PERFIL.prevm || [];
+  const prevRows = PREV_ROT.map((r, i) => {
+    const atual = PERFIL.prev?.[i], ini = pm.length ? pm[0][i + 1] : null;
+    return `<tr><td class="lbl">${r}</td><td class="num">${atual ? fmtMMSS(atual) : "—"}</td><td class="num">${ini ? fmtMMSS(ini) + ` <span class="muted">(${rotMes(pm[0][0])})</span>` : "—"}</td><td class="num">${variacao({ dir: -1 }, ini, atual)}</td></tr>`;
+  }).join("");
+  const rec = PERFIL.rec || [], hoje = new Date();
+  const recRows = rec.map(r => { const dias = (hoje - new Date(r[4] + "T12:00")) / 864e5;
+    return `<tr><td class="lbl">${r[1]}</td><td class="num"><b>${fmtRec(r)}</b></td><td>${r[4] ? fmtData(r[4]) : "—"}${dias <= 90 ? ' <span class="good">● recente</span>' : ""}</td><td class="muted">${esc(r[5])}</td></tr>`; }).join("");
+  box.innerHTML = `
+    <section class="card" style="margin-top:18px"><div class="card-head"><h2>Sobre ${esc(PERFIL.nome.split(" ")[0])}</h2><span class="muted" style="font-size:13px">dados do Garmin Connect em ${PERFIL.atualizado ? fmtData(PERFIL.atualizado) : "—"}</span></div>
+      <div class="kpis">${tilesPerfil(false)}</div></section>
+    <section class="card" style="margin-top:12px"><div class="card-head"><h2>FC de repouso, dia a dia</h2></div>
+      <div class="legend"><span><i class="dot"></i>Cada dia</span><span><i class="ln"></i>Mediana de 7 dias</span><span>Quanto mais baixa, em geral, melhor o condicionamento e a recuperação</span></div>
+      <div id="rhrChart">${rhrHtml}</div><p class="resumo">${rhrRes}</p></section>
+    <div class="grid2">
+      <section class="card" style="margin-top:12px"><div class="card-head"><h2>Recordes pessoais</h2></div>
+        <div class="table-wrap"><table><thead><tr><th>Recorde</th><th class="num">Marca</th><th>Data</th><th>Atividade</th></tr></thead><tbody>${recRows || '<tr><td colspan="4" class="muted">Sem recordes.</td></tr>'}</tbody></table></div></section>
+      <section class="card" style="margin-top:12px"><div class="card-head"><h2>Previsões de prova</h2></div>
+        <div class="table-wrap"><table><thead><tr><th>Distância</th><th class="num">Hoje</th><th class="num">No início</th><th class="num">Variação</th></tr></thead><tbody>${prevRows}</tbody></table></div>
+        <p class="nota">Estimativa do relógio para o tempo de prova, com base no seu condicionamento. Tempo menor = melhor.</p></section>
+    </div>`;
+  if (typeof g === "object") {
+    const svg = box.querySelector("#rhrChart svg"), cross = svg.querySelector(".cross"), hl = svg.querySelector(".hl");
+    svg.querySelector(".hitp").onmousemove = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * g.W;
+      let bi = 0, bd = Infinity; rhr.forEach((p, i) => { const d = Math.abs(g.X(p[0]) - x); if (d < bd) { bd = d; bi = i; } });
+      const p = rhr[bi]; cross.setAttribute("x1", g.X(p[0])); cross.setAttribute("x2", g.X(p[0])); cross.style.display = "";
+      hl.setAttribute("cx", g.X(p[0])); hl.setAttribute("cy", g.Y(p[1])); hl.style.display = "";
+      mostrarTip(e, `<b>${fmtData(p[0])}</b>FC de repouso: ${p[1]} bpm<br><span class="muted">Mediana de 7 dias: ${nf0.format(g.med[bi][1])} bpm</span>`); };
+    svg.querySelector(".hitp").onmouseleave = () => { cross.style.display = hl.style.display = "none"; esconderTip(); };
+  }
+}
+
+// bloco de perfil no relatório (comparação A × B de FC de repouso e previsões)
+function perfilRelatorio() {
+  if (!PERFIL.nome) return { html: "", card: "", up: 0, dn: 0 };
+  const noP = (mes, p) => naFaixa({ d: mes }, p);
+  const rhrA = (PERFIL.rhr || []).filter(x => noP(x[0], rel.pA)).map(x => x[1]), rhrB = (PERFIL.rhr || []).filter(x => noP(x[0], rel.pB)).map(x => x[1]);
+  const med = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+  const linhas = [{ m: { k: "rhr", r: "FC de repouso", u: "bpm", dir: -1 }, a: med(rhrA), b: med(rhrB) }];
+  const pm = PERFIL.prevm || [];
+  PREV_ROT.forEach((r, i) => linhas.push({ m: { k: "prev" + i, r: "Previsão " + r, tipo: "tempo", dir: -1 },
+    a: med(pm.filter(x => noP(x[0], rel.pA) && x[i + 1]).map(x => x[i + 1])), b: med(pm.filter(x => noP(x[0], rel.pB) && x[i + 1]).map(x => x[i + 1])) }));
+  linhas.forEach(l => { l.p = pctDe(l.a, l.b); l.melhor = l.p == null || Math.abs(l.p) < 1 ? 0 : ((l.p > 0) === (l.m.dir > 0) ? 1 : -1); });
+  const ok = linhas.filter(l => l.a != null && l.b != null);
+  const boas = ok.filter(l => l.melhor > 0), ruins = ok.filter(l => l.melhor < 0);
+  const [x0, x1] = rel.pB[0] <= rel.pB[1] ? rel.pB : [rel.pB[1], rel.pB[0]];
+  const recB = (PERFIL.rec || []).filter(r => r[4] && r[4].slice(0, 7) >= x0 && r[4].slice(0, 7) <= x1);
+  const html = `<section class="r-sec">
+    <h2>Perfil</h2><p class="sub">Dados do Garmin Connect em ${PERFIL.atualizado ? fmtData(PERFIL.atualizado) : "—"}</p>
+    <div class="kpis r-perfil">${tilesPerfil(true)}</div>
+    ${ok.length ? `<h3 class="r-h3">Saúde e condicionamento geral</h3>
+    <div class="r-dest">
+      <div class="boa"><h3 class="up">▲ O que melhorou</h3><ul>${boas.length ? boas.map(frase).join("") : `<li class="muted">Nenhum indicador melhorou de forma clara.</li>`}</ul></div>
+      <div class="ruim"><h3 class="down">▼ O que piorou</h3><ul>${ruins.length ? ruins.map(frase).join("") : `<li class="muted">Nenhum indicador piorou de forma clara.</li>`}</ul></div>
+    </div>${barrasDiverg(ok)}` : ""}
+    ${(PERFIL.rec || []).length ? `<div class="r-mini" style="margin-top:14px"><p class="sub" style="margin:0 0 4px"><b style="color:var(--text-primary)">Recordes pessoais</b>${recB.length ? ` · <span class="up">★ ${recB.length} ${recB.length === 1 ? "batido" : "batidos"} no período B</span>` : ""}</p>
+      <table><tbody>${PERFIL.rec.map(r => { const novo = recB.includes(r);
+        return `<tr><td class="lbl">${r[1]}</td><td class="num"><b>${fmtRec(r)}</b></td><td>${r[4] ? fmtData(r[4]) : ""}</td><td>${novo ? '<span class="up">★ novo no período B</span>' : ""}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
+  </section>`;
+  const card = ok.length ? `<div class="r-card"><div class="t">Saúde e condicionamento</div><div class="n">FC de repouso e previsões de prova</div>
+    <div class="r-score"><span class="up">▲ ${boas.length} melhoraram</span><span class="down">▼ ${ruins.length} pioraram</span></div></div>` : "";
+  return { html, card, up: boas.length, dn: ruins.length };
+}
+
+// ===================== Relatório (PDF) =====================
+const NOME = "__NOME__";
+const EXPL = {
+  freq: "Média de atividades por semana no período. Mais constância costuma trazer mais resultado.",
+  pace: "Tempo médio para percorrer 1 km. Quanto menor, mais rápido.",
+  vel: "Velocidade média da atividade. Maior é melhor.",
+  p100: "Tempo médio para nadar 100 m. Quanto menor, mais rápido.",
+  efi: "Metros percorridos a cada batimento do coração. Subir significa que o coração trabalha menos para a mesma distância: sinal de melhor condicionamento.",
+  vo2: "Estimativa do relógio para a capacidade aeróbica (fôlego). Maior é melhor.",
+  gct: "Tempo que o pé fica no chão a cada passo. Menor costuma indicar uma passada mais eficiente.",
+  ov: "Quanto o corpo sobe e desce a cada passo. Menos oscilação = menos energia desperdiçada.",
+  vr: "Oscilação vertical dividida pelo tamanho da passada. Menor é mais eficiente.",
+  b1: "Menor tempo para 1 km dentro de uma atividade.", b5: "Menor tempo para 5 km dentro de uma atividade.",
+  b10: "Menor tempo para 10 km dentro de uma atividade.", b100: "Menor tempo para 100 m de nado.",
+  swolf: "Tempo + número de braçadas para atravessar a piscina. Menor = nado mais eficiente.",
+  bd: "Distância percorrida a cada braçada. Maior é melhor.",
+  se: "Número de séries por treino.", re: "Número de repetições por treino.",
+  vol: "Soma de carga × repetições do treino: mede o trabalho total levantado.",
+  cmax: "Maior carga usada no treino.",
+  fc: "Média dos batimentos por minuto durante a atividade.",
+  z45: "Parte do tempo em zonas de esforço alto (4 e 5).",
+  te: "Nota de 0 a 5 que o relógio dá para o impacto do treino no fôlego.",
+  rhr: "Batimentos por minuto em repouso, medidos pelo relógio. Cair costuma indicar melhor condicionamento e recuperação.",
+  prev: "Tempo de prova que o relógio estima para você conseguir hoje, com base no seu condicionamento. Menor é melhor.",
+};
+const FREQ = { k: "freq", r: "Atividades por semana", dec: 1, dir: 1 };
+const rel = { pA: [], pB: [], tipos: null };
+
+function gruposRel() {
+  const cont = {}; DADOS.forEach(a => cont[a.t] = (cont[a.t] || 0) + 1);
+  const usados = new Set(), lista = [];
+  for (const [g, o] of Object.entries(GRUPOS)) {
+    const pres = [...o.tipos].filter(t => cont[t]);
+    if (pres.length > 1) { lista.push([g, o.rot]); pres.forEach(t => usados.add(t)); }
+  }
+  Object.keys(cont).sort((x, y) => cont[y] - cont[x]).forEach(t => { if (!usados.has(t)) lista.push([t, nomeTipo(t)]); });
+  return lista;
+}
+const naFaixa = (a, p) => { const m = a.d.slice(0, 7), [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return m >= x && m <= y; };
+const semanasP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; const d0 = new Date(x + "-01T00:00"), d1 = new Date(y + "-01T00:00"); d1.setMonth(d1.getMonth() + 1); return (d1 - d0) / (7 * 864e5); };
+const mediaDe = (m, X) => { const v = X.map(a => val(m, a)).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+const pctDe = (a, b) => (a == null || b == null || !a) ? null : (b - a) / a * 100;
+const fmtPct = p => `${p > 0 ? "+" : p < 0 ? "−" : ""}${nfd(Math.abs(p) < 10 ? 1 : 0).format(Math.abs(p))}%`;
+const rotP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return x === y ? rotMes(x) : `${rotMes(x)} a ${rotMes(y)}`; };
+
+function montarRel() {
+  const ms = mesesDe(DADOS);
+  const q = Math.max(1, Math.min(3, Math.floor(ms.length / 2)));
+  rel.pA = [ms[0], ms[q - 1]]; rel.pB = [ms[ms.length - q], ms[ms.length - 1]];
+  // períodos pelo link: #relatorio/2025-12:2026-02/2026-10:2026-12
+  const h = location.hash.split("/"); if (h[0] === "#relatorio" && h[2]) {
+    const pa = h[1].split(":"), pb = h[2].split(":");
+    if (pa.every(x => ms.includes(x)) && pb.every(x => ms.includes(x))) { rel.pA = [pa[0], pa[1] || pa[0]]; rel.pB = [pb[0], pb[1] || pb[0]]; } }
+  const opts = ms.map(k => `<option value="${k}">${rotMes(k)}</option>`).join("");
+  [["rAde", rel.pA[0]], ["rAate", rel.pA[1]], ["rBde", rel.pB[0]], ["rBate", rel.pB[1]]].forEach(([id, v]) => {
+    $(id).innerHTML = opts; $(id).value = v;
+    $(id).onchange = () => { rel.pA = [$("rAde").value, $("rAate").value]; rel.pB = [$("rBde").value, $("rBate").value]; rel.tipos = null; renderRelatorio(); };
+  });
+  $("btnPdf").onclick = () => { const t = document.title; document.title = `Relatório de evolução ${NOME} ${rotP(rel.pA)} x ${rotP(rel.pB)}`.replace(/\//g, "-"); window.print(); document.title = t; };
+}
+
+function analisar(tipo) {
+  const exSalvo = comp.ex; comp.ex = "";
+  const L = DADOS.filter(a => doTipo(a, tipo));
+  const A = L.filter(a => naFaixa(a, rel.pA)), B = L.filter(a => naFaixa(a, rel.pB));
+  const linhas = [];
+  const fA = A.length / semanasP(rel.pA), fB = B.length / semanasP(rel.pB);
+  linhas.push({ m: FREQ, a: fA || null, b: fB || null });
+  metDisponiveis(L).forEach(m => linhas.push({ m, a: mediaDe(m, A), b: mediaDe(m, B) }));
+  linhas.forEach(l => { l.p = pctDe(l.a, l.b); l.melhor = l.p == null || !l.m.dir || Math.abs(l.p) < 1 ? 0 : ((l.p > 0) === (l.m.dir > 0) ? 1 : -1); });
+  comp.ex = exSalvo;
+  return { tipo, L, A, B, linhas };
+}
+
+function frase(l) {
+  const m = l.m, c = l.melhor > 0 ? "up" : "down";
+  let delta;
+  if (m.tipo === "tempo") delta = `${fmtMMSS(Math.abs(l.b - l.a))} ${l.b < l.a ? "mais rápido" : "mais lento"}`;
+  else delta = `${nfd(Math.abs(l.p) < 10 ? 1 : 0).format(Math.abs(l.p))}% ${l.melhor > 0 ? "melhor" : "pior"}`;
+  return `<li><b>${m.r}</b>: ${fmtV(m, l.a)} → ${fmtV(m, l.b)} <span class="${c}">${l.melhor > 0 ? "▲" : "▼"} ${delta}</span>${EXPL[m.k] ? `<small>${EXPL[m.k]}</small>` : ""}</li>`;
+}
+
+function barrasDiverg(linhas) {
+  const L = linhas.slice().sort((x, y) => (y.melhor * Math.abs(y.p || 0)) - (x.melhor * Math.abs(x.p || 0)));
+  const W = 760, lh = 30, H = L.length * lh + 26, lbl = 230, cx = lbl + (W - lbl) / 2, half = (W - lbl) / 2 - 70;
+  const cap = Math.max(10, Math.min(50, Math.max(...L.map(l => Math.abs(l.p || 0)))));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Indicadores que melhoraram e pioraram">`;
+  s += `<text x="${cx - 8}" y="12" text-anchor="end">◀ piorou</text><text x="${cx + 8}" y="12">melhorou ▶</text>`;
+  L.forEach((l, i) => {
+    const y = 22 + i * lh, p = l.p || 0, w = Math.max(l.melhor ? 3 : 0, Math.min(Math.abs(p), cap) / cap * half);
+    const dirX = l.melhor > 0 ? 1 : -1, x0 = l.melhor > 0 ? cx : cx - w;
+    s += `<text class="r-txt" x="${lbl - 10}" y="${y + 15}" text-anchor="end">${l.m.r}</text>`;
+    if (l.melhor) {
+      const r = Math.min(4, w / 2);
+      s += l.melhor > 0
+        ? `<path class="r-bar-good" d="M${cx},${y + 4} H${cx + w - r} Q${cx + w},${y + 4} ${cx + w},${y + 4 + r} V${y + 20 - r} Q${cx + w},${y + 20} ${cx + w - r},${y + 20} H${cx} Z"/>`
+        : `<path class="r-bar-bad" d="M${cx},${y + 4} H${cx - w + r} Q${cx - w},${y + 4} ${cx - w},${y + 4 + r} V${y + 20 - r} Q${cx - w},${y + 20} ${cx - w + r},${y + 20} H${cx} Z"/>`;
+      const tx = l.melhor > 0 ? cx + w + 6 : cx - w - 6;
+      s += `<text class="r-txt" x="${tx}" y="${y + 16}" text-anchor="${l.melhor > 0 ? "start" : "end"}">${l.melhor > 0 ? "▲" : "▼"} ${nfd(Math.abs(p) < 10 ? 1 : 0).format(Math.abs(p))}% ${l.melhor > 0 ? "melhor" : "pior"}${Math.abs(p) > cap ? " »" : ""}</text>`;
+    } else {
+      s += `<text x="${cx + 8}" y="${y + 16}">${l.p == null ? "sem dados nos dois períodos" : "≈ sem mudança (" + fmtPct(p) + ")"}</text>`;
+    }
+  });
+  s += `<line class="r-axis" x1="${cx}" x2="${cx}" y1="18" y2="${H - 2}"/></svg>`;
+  return s;
+}
+
+function miniTendencia(an) {
+  const exSalvo = comp.ex; comp.ex = "";
+  const pref = ["pace", "p100", "vol", "vel", "efi", "fc"];
+  const m = pref.map(k => METK[k]).find(m => an.L.filter(a => val(m, a) != null).length >= 3);
+  if (!m) { comp.ex = exSalvo; return ""; }
+  const g = {}; an.L.forEach(a => { const v = val(m, a); if (v != null) (g[a.d.slice(0, 7)] = g[a.d.slice(0, 7)] || []).push(v); });
+  comp.ex = exSalvo;
+  const ks = Object.keys(g).sort(); if (ks.length < 2) return "";
+  const pts = ks.map(k => ({ k, v: g[k].reduce((s, x) => s + x, 0) / g[k].length }));
+  const W = 760, H = 190, pl = 56, pr = 12, pt = 18, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v)); const pad = (hi - lo) * 0.15 || hi * 0.05; lo -= pad; hi += pad;
+  const X = i => pl + (pts.length === 1 ? iw / 2 : i / (pts.length - 1) * iw);
+  const Y = v => m.inv ? pt + (v - lo) / (hi - lo) * ih : pt + ih - (v - lo) / (hi - lo) * ih;
+  const band = (p, rot) => { const idx = pts.map((x, i) => naFaixa({ d: x.k }, p) ? i : -1).filter(i => i >= 0); if (!idx.length) return "";
+    const step = pts.length > 1 ? iw / (pts.length - 1) : iw, x0 = Math.max(pl, X(idx[0]) - step / 2), x1 = Math.min(W - pr, X(idx[idx.length - 1]) + step / 2);
+    return `<rect class="r-band" x="${x0}" y="${pt}" width="${x1 - x0}" height="${ih}"/><text class="r-txt" x="${(x0 + x1) / 2}" y="${pt - 5}" text-anchor="middle" style="font-weight:600">${rot}</text>`; };
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.r} mês a mês">` + band(rel.pA, "A") + band(rel.pB, "B");
+  [lo + (hi - lo) * 0.15, (lo + hi) / 2, hi - (hi - lo) * 0.15].forEach(v => s += `<line class="gridline" x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtV(m, v, false)}</text>`);
+  s += `<path class="trend" d="${pts.map((p, i) => `${i ? "L" : "M"}${X(i)},${Y(p.v)}`).join(" ")}"/>`;
+  s += pts.map((p, i) => `<circle class="trend-pt" cx="${X(i)}" cy="${Y(p.v)}" r="4"/>`).join("");
+  const pular = Math.ceil(pts.length / 12);
+  s += pts.map((p, i) => i % pular ? "" : `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${MESES[+p.k.slice(5) - 1]}/${p.k.slice(2, 4)}</text>`).join("") + `</svg>`;
+  return `<p class="sub" style="margin:14px 0 4px"><b style="color:var(--text-primary)">${m.r}</b>, média de cada mês${m.inv ? " (mais rápido em cima)" : ""}. As faixas cinza marcam os períodos A e B.</p>${s}`;
+}
+
+function exerciciosRel(an) {
+  const por = {};
+  const add = (X, lado) => X.forEach(a => (a.ex || []).forEach(x => { const o = por[x[0]] = por[x[0]] || { A: [], B: [] }; o[lado].push(x); }));
+  add(an.A, "A"); add(an.B, "B");
+  const med = (arr, i) => arr.reduce((s, x) => s + x[i], 0) / arr.length;
+  const linhas = Object.entries(por).filter(([, o]) => o.A.length >= 2 && o.B.length >= 2)
+    .sort((x, y) => (y[1].A.length + y[1].B.length) - (x[1].A.length + x[1].B.length)).slice(0, 10);
+  if (!linhas.length) return "";
+  const cel = (m, a, b) => { const p = pctDe(a, b); const ok = p != null && Math.abs(p) >= 1; const cls = !ok ? "muted" : p > 0 ? "up" : "down";
+    return `<td class="num">${fmtV(m, a || null)} → ${fmtV(m, b || null)} <span class="${cls}">${ok ? (p > 0 ? "▲ " : "▼ ") + fmtPct(p) : "≈"}</span></td>`; };
+  return `<div class="r-mini" style="margin-top:14px"><p class="sub" style="margin:0 0 4px"><b style="color:var(--text-primary)">Por exercício</b> (média por treino em cada período)</p>
+    <table><thead><tr><th>Exercício</th><th class="num">Treinos A / B</th><th class="num">Carga máxima</th><th class="num">Repetições</th><th class="num">Volume</th></tr></thead><tbody>` +
+    linhas.map(([c, o]) => `<tr><td class="lbl">${nomeEx(c)}</td><td class="num">${o.A.length} / ${o.B.length}</td>${cel(METK.cmax, med(o.A, 4), med(o.B, 4))}${cel(METK.re, med(o.A, 2), med(o.B, 2))}${cel(METK.vol, med(o.A, 3), med(o.B, 3))}</tr>`).join("") +
+    `</tbody></table></div>`;
+}
+
+function renderRelatorio() {
+  const grupos = gruposRel();
+  const an = Object.fromEntries(grupos.map(([k]) => [k, analisar(k)]));
+  if (!rel.tipos) rel.tipos = new Set(grupos.filter(([k]) => an[k].A.length >= 2 && an[k].B.length >= 2).map(([k]) => k));
+  $("rTipos").innerHTML = `<span class="nota" style="margin:0;align-self:center">Atividades no relatório:</span>` + grupos.map(([k, r]) =>
+    `<label class="chk"><input type="checkbox" value="${k}" ${rel.tipos.has(k) ? "checked" : ""}> ${r} <span class="muted">(${an[k].A.length} → ${an[k].B.length})</span></label>`).join("");
+  $("rTipos").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? rel.tipos.add(i.value) : rel.tipos.delete(i.value); renderRelatorio(); });
+
+  const sel = grupos.filter(([k]) => rel.tipos.has(k));
+  if (!sel.length) { $("relatorio").innerHTML = `<div class="r-page"><div class="empty">Escolha ao menos uma atividade acima.</div></div>`; return; }
+  const pr = perfilRelatorio();
+  let totUp = pr.up, totDown = pr.dn;
+  const cards = sel.map(([k, r]) => { const a = an[k], up = a.linhas.filter(l => l.melhor > 0).length, dn = a.linhas.filter(l => l.melhor < 0).length; totUp += up; totDown += dn;
+    return `<div class="r-card"><div class="t">${r}</div><div class="n">${a.A.length} atividades em A → ${a.B.length} em B</div>
+      <div class="r-score"><span class="up">▲ ${up} melhoraram</span><span class="down">▼ ${dn} pioraram</span></div></div>`; }).join("");
+
+  const secoes = sel.map(([k, r]) => {
+    const a = an[k], dir = a.linhas.filter(l => l.m.dir && l.a != null && l.b != null);
+    const boas = dir.filter(l => l.melhor > 0).sort((x, y) => Math.abs(y.p) - Math.abs(x.p)).slice(0, 4);
+    const ruins = dir.filter(l => l.melhor < 0).sort((x, y) => Math.abs(y.p) - Math.abs(x.p)).slice(0, 4);
+    const neutras = a.linhas.filter(l => !l.m.dir && l.a != null && l.b != null && ["s", "km", "fc", "fcx", "cal", "z45", "te", "cad", "pot"].includes(l.m.k));
+    return `<section class="r-sec${k === "strength_training" ? " longa" : ""}">
+      <h2>${r}</h2><p class="sub">${a.A.length} atividades no período A · ${a.B.length} no período B</p>
+      <div class="r-dest">
+        <div class="boa"><h3 class="up">▲ O que melhorou</h3><ul>${boas.length ? boas.map(frase).join("") : `<li class="muted">Nenhum indicador melhorou de forma clara.</li>`}</ul></div>
+        <div class="ruim"><h3 class="down">▼ O que piorou</h3><ul>${ruins.length ? ruins.map(frase).join("") : `<li class="muted">Nenhum indicador piorou de forma clara. </li>`}</ul></div>
+      </div>
+      ${dir.length ? barrasDiverg(dir) : ""}
+      ${miniTendencia(a)}
+      ${neutras.length ? `<div class="r-mini" style="margin-top:12px"><p class="sub" style="margin:0 0 4px"><b style="color:var(--text-primary)">Outros números</b> (média por atividade; sem "melhor" ou "pior" definido)</p>
+        <table><tbody>${neutras.map(l => `<tr><td class="lbl">${l.m.r}</td><td class="num">${fmtV(l.m, l.a)} → ${fmtV(l.m, l.b)}</td><td class="num muted">${l.p == null ? "" : fmtPct(l.p)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${k === "strength_training" ? exerciciosRel(a) : ""}
+    </section>`;
+  }).join("");
+
+  const usadas = new Set(pr.html ? ["rhr", "prev"] : []); sel.forEach(([k]) => an[k].linhas.forEach(l => { if (l.a != null && l.b != null && (l.m.dir || ["fc", "z45", "te"].includes(l.m.k))) usadas.add(l.m.k); }));
+  const gloss = [FREQ, { k: "rhr", r: "FC de repouso" }, { k: "prev", r: "Previsões de prova" }, ...MET].filter(m => usadas.has(m.k) && EXPL[m.k]).map(m => `<p><b>${m.r}:</b> ${EXPL[m.k]}</p>`).join("");
+
+  $("relatorio").innerHTML = `<div class="r-page">
+    <div class="r-head"><div><h1>Relatório de evolução</h1><div class="who">${esc(NOME || "Atividades Garmin")}</div></div>
+      <div class="per">Comparando<br><b>A: ${rotP(rel.pA)}</b> (antes)<br><b>B: ${rotP(rel.pB)}</b> (depois)<br>Gerado em ${GERADO_EM}</div></div>
+    ${pr.html}
+    <p style="font-size:16px;margin:22px 0 0">No conjunto, <span class="up">▲ ${totUp} indicadores melhoraram</span> e <span class="down">▼ ${totDown} pioraram</span> do período A para o B.</p>
+    <div class="r-cards">${pr.card}${cards}</div>
+    ${secoes}
+    <div class="r-gloss"><p style="column-span:all;font-size:13px"><b>Como ler este relatório.</b> Cada número é a média por atividade no período. Mudanças menores que 1% contam como "sem mudança". Verde = mudou na direção boa; vermelho = na direção ruim.</p>${gloss}</div>
+  </div>`;
+}
+
+montarComp();
+montarRel();
+// atalho por link: dashboard.html#comparar ou #comparar/strength_training
+$("perfilLinha").textContent = linhaPerfil();
+if (location.hash.startsWith("#relatorio")) trocarAba("rel");
+else if (location.hash.startsWith("#perfil")) trocarAba("perfil");
+else if (location.hash.startsWith("#comparar")) {
+  const t = decodeURIComponent(location.hash.split("/")[1] || "");
+  if (t && $("cTipo").querySelector(`[value="${t}"]`)) { comp.tipo = t; $("cTipo").value = t; }
+  trocarAba("comp");
+} else render();
+</script>
+</body>
+</html>
