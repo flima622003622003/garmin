@@ -36,6 +36,8 @@
 body { margin: 0; background: var(--bg); color: var(--text-primary);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+#impCab { display: none; }
 header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
 .versao { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--border);
   border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--text-secondary); }
@@ -174,8 +176,21 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #fff; font-size: 13px; }
   .wrap { max-width: none; padding: 0; }
-  header, .tabs, .filters, footer, [role="tabpanel"], #tip { display: none !important; }
-  #relatorio { display: block !important; }
+  .tabs, footer, #tip, button { display: none !important; }
+  /* botão "Gerar PDF": a aba aberta, como está na tela, com a linha dos filtros */
+  body:not(.imp-resumo) #relatorio, body:not(.imp-resumo) .filters, body:not(.imp-resumo) .pair, body:not(.imp-resumo) .seg { display: none !important; }
+  body:not(.imp-resumo) #impCab { display: block; margin: 8px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+  body:not(.imp-resumo) #impCab b { color: var(--text-primary); }
+  body:not(.imp-resumo) .card { box-shadow: none; }
+  body:not(.imp-resumo) .kpi, body:not(.imp-resumo) .card svg, body:not(.imp-resumo) tr { break-inside: avoid; }
+  body:not(.imp-resumo) .card-head { break-after: avoid; }
+  body:not(.imp-resumo) .table-wrap { overflow: visible; }
+  body:not(.imp-resumo) table { width: 100%; font-size: 10.5px; }
+  body:not(.imp-resumo) th, body:not(.imp-resumo) td { padding: 4px 5px; }
+  body:not(.imp-resumo) th { letter-spacing: 0; }
+  /* botão "Gerar PDF resumido" (Antes × agora): só o resumo */
+  body.imp-resumo header, body.imp-resumo .filters, body.imp-resumo [role="tabpanel"] { display: none !important; }
+  body.imp-resumo #relatorio { display: block !important; }
   .r-total { margin-top: 14px; }
   .r-sec { margin-top: 18px; }
   .r-dest li { margin: 4px 0; font-size: 13px; }
@@ -197,10 +212,14 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
 <body>
 <div class="wrap">
   <header>
-    <h1>Minhas atividades Garmin <span class="versao" title="Versão do painel">V__VERSAO__</span></h1>
-    <p id="perfilLinha" style="margin:0 0 2px;font-weight:600"></p>
-    <p id="sub"></p>
+    <div>
+      <h1>Minhas atividades Garmin <span class="versao" title="Versão do painel">V__VERSAO__</span></h1>
+      <p id="perfilLinha" style="margin:0 0 2px;font-weight:600"></p>
+      <p id="sub"></p>
+    </div>
+    <button type="button" id="btnPdfAba" class="primary" title="PDF da aba aberta, com os filtros aplicados">Gerar PDF</button>
   </header>
+  <p id="impCab"></p>
 
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button role="tab" id="abaGeral" aria-selected="true" aria-controls="painelGeral">Visão geral</button>
@@ -1078,15 +1097,42 @@ function imprimirResumo() {
   renderResumo();
   const t = document.title;
   document.title = `Resumo de evolução ${NOME} ${rotSelecao()} ${rotP(comp.pA)} x ${rotP(comp.pB)}`.replace(/[\/:]/g, "-");
+  document.body.classList.add("imp-resumo");
+  window.print(); document.title = t;
+  if (!modoPdf) document.body.classList.remove("imp-resumo");
+}
+
+// botão "Gerar PDF" do topo: imprime a aba aberta com os filtros aplicados
+const ROT_ABA = { geral: "Visão geral", perfil: "Perfil", comp: "Comparar e evolução" };
+const txtSel = id => { const s = $(id); return s && s.selectedOptions[0] ? s.selectedOptions[0].textContent.replace(/\s*\(\d+\)$/, "") : ""; };
+function filtrosAtuais() {
+  if (abaAtual === "perfil") return [];
+  const f = [`Ano: ${txtSel("fAno")}`, `Mês: ${txtSel("fMes")}`];
+  if (abaAtual === "geral") return [...f, `Tipo: ${txtSel("fTipo")}`];
+  f.push(`Tipo: ${txtSel("cTipo")}`);
+  if (comp.ex) f.push(`Exercício: ${nomeEx(comp.ex)}`);
+  if (METK[comp.met]) f.push(`Gráfico: ${METK[comp.met].r}`);
+  if (comp.pA.length === 2 && comp.pB.length === 2) f.push(`Antes × agora: ${rotP(comp.pA)} × ${rotP(comp.pB)}`);
+  return f;
+}
+function imprimirAba() {
+  const f = filtrosAtuais();
+  $("impCab").innerHTML = `<b>${ROT_ABA[abaAtual]}</b>${f.length ? " · " + f.map(esc).join(" · ") : ""} · impresso em ${new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`;
+  const t = document.title;
+  document.title = `Painel Garmin ${NOME} - ${ROT_ABA[abaAtual]}${f.length ? " - " + f.join(", ") : ""}`.replace(/[\/:]/g, "-");
   window.print(); document.title = t;
 }
 
 montarComp();
+$("btnPdfAba").onclick = imprimirAba;
 $("btnPdf").onclick = imprimirResumo;
 $("perfilLinha").textContent = linhaPerfil();
 // atalhos: #perfil · #comparar/<tipo> · #comparar/<tipo>/<ult3|mes|ano|centro:AAAA-MM> · #comparar/<tipo>/<antes de:até>/<agora de:até>
 // ex.: #comparar/g:corrida/centro:2025-03   ou   #comparar/g:corrida/2025-12:2026-02/2026-10:2026-12  (links antigos #relatorio/<A>/<B> também)
+// "/pdf" no fim do atalho = abrir já no modo do PDF resumido (usado pelo gerar_relatorio_pdf.py)
 const atalho = location.hash.split("/").map(decodeURIComponent);
+const modoPdf = atalho.length > 1 && atalho[atalho.length - 1] === "pdf";
+if (modoPdf) { atalho.pop(); document.body.classList.add("imp-resumo"); }
 if (atalho[0] === "#comparar" || atalho[0] === "#relatorio") {
   const [t, pa, pb] = atalho[0] === "#relatorio" ? ["", atalho[1], atalho[2]] : atalho.slice(1, 4);
   if (t && $("cTipo").querySelector(`[value="${t}"]`)) { comp.tipo = t; $("cTipo").value = t; }

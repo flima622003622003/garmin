@@ -1,4 +1,4 @@
-"""Gera o PDF resumido (o que melhorou e o que piorou, antes × agora) direto, sem abrir o navegador.
+﻿"""Gera o PDF resumido (o que melhorou e o que piorou, antes × agora) direto, sem abrir o navegador.
 É o mesmo PDF do botão "Gerar PDF resumido" em Comparar e evolução > Antes × agora.
 
 Uso:  python gerar_relatorio_pdf.py
@@ -49,7 +49,7 @@ def main():
     pasta = BASE / "relatorios"
     pasta.mkdir(exist_ok=True)
     saida = pasta / f"resumo_evolucao_{args.tipo.replace(':', '-')}_{sufixo}.pdf"
-    url = dash.resolve().as_uri() + f"#comparar/{args.tipo}/{rota}"
+    url = dash.resolve().as_uri() + f"#comparar/{args.tipo}/{rota}/pdf"
     subprocess.run([nav, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={saida}", url], check=True, capture_output=True)
     print(f"PDF gerado: {saida}  (a partir de {dash.name})")
