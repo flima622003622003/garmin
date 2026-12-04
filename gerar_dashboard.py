@@ -161,14 +161,15 @@ def main():
         return
 
     # a versão anterior vira a única cópia com número (reserva); as demais cópias numeradas saem
+    # (regerar com o mesmo número só substitui o dashboard_garmin.html e mantém a cópia que já existe)
     copia = None
     if anterior and str(anterior) != versao:
         copia = BASE / f"dashboard_garmin_V{anterior}.html"
         copia.write_bytes(ATUAL.read_bytes())
-    for velha in BASE.glob("dashboard_garmin_V*.html"):
-        if velha != copia:
-            velha.unlink()
-            print(f"Cópia antiga apagada: {velha.name}")
+        for velha in BASE.glob("dashboard_garmin_V*.html"):
+            if velha != copia:
+                velha.unlink()
+                print(f"Cópia antiga apagada: {velha.name}")
     ATUAL.write_text(html, encoding="utf-8")
     print(f"Dashboard gerado: {ATUAL.name} (V{versao}, {len(dados)} atividades)"
           + (f"; cópia da anterior: {copia.name}" if copia else ""))

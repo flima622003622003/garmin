@@ -1,10 +1,15 @@
-"""Gera o PDF resumido (o que melhorou e o que piorou de A para B) direto, sem abrir o navegador.
-É o mesmo PDF do botão "Gerar PDF resumido" em Comparar e evolução > Comparar dois períodos.
+"""Gera o PDF resumido (o que melhorou e o que piorou, antes × agora) direto, sem abrir o navegador.
+É o mesmo PDF do botão "Gerar PDF resumido" em Comparar e evolução > Antes × agora.
 
 Uso:  python gerar_relatorio_pdf.py
-        (todas as corridas; A = 3 primeiros meses, B = 3 últimos meses)
-      python gerar_relatorio_pdf.py --tipo strength_training --a 2025-12:2026-02 --b 2026-10:2026-12 --versao 2
+        (todas as corridas; últimos 3 meses × 3 meses anteriores)
+      python gerar_relatorio_pdf.py --comparar centro:2025-03
+        (desde a entrada no centro em mar/2025)
+      python gerar_relatorio_pdf.py --tipo strength_training --comparar ano
+      python gerar_relatorio_pdf.py --a 2025-12:2026-02 --b 2026-10:2026-12
+        (meses escolhidos: antes = --a, agora = --b)
 
+--comparar: ult3 (padrão), mes, ano ou centro:AAAA-MM.
 --tipo aceita os valores da lista "Tipo de atividade" do painel: g:corrida, g:natacao, g:bike,
 running, strength_training, lap_swimming...
 Usa o dashboard_garmin.html (versão atual) e o Chrome ou Edge instalado.
@@ -25,9 +30,9 @@ NAVEGADORES = [
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--tipo", default="g:corrida")
-    p.add_argument("--a", help="período A, ex.: 2025-12:2026-02")
-    p.add_argument("--b", help="período B, ex.: 2026-10:2026-12")
-    p.add_argument("--versao", default="1")
+    p.add_argument("--comparar", default="ult3", help="ult3, mes, ano ou centro:AAAA-MM")
+    p.add_argument("--a", help="antes, ex.: 2025-12:2026-02 (com --b, substitui --comparar)")
+    p.add_argument("--b", help="agora, ex.: 2026-10:2026-12")
     args = p.parse_args()
 
     dash = BASE / "dashboard_garmin.html"
@@ -37,12 +42,14 @@ def main():
     if not nav:
         raise SystemExit("Chrome ou Edge não encontrado.")
 
-    periodos = f"/{args.a}/{args.b}" if args.a and args.b else ""
+    if args.a and args.b:
+        rota, sufixo = f"{args.a}/{args.b}", f"{args.a.replace(':', '_a_')}_x_{args.b.replace(':', '_a_')}"
+    else:
+        rota, sufixo = args.comparar, args.comparar.replace(":", "_")
     pasta = BASE / "relatorios"
     pasta.mkdir(exist_ok=True)
-    sufixo = f"_{args.a.replace(':', '_a_')}_x_{args.b.replace(':', '_a_')}" if periodos else ""
-    saida = pasta / f"resumo_evolucao_{args.tipo.replace(':', '-')}{sufixo}_V{args.versao}.pdf"
-    url = dash.resolve().as_uri() + f"#comparar/{args.tipo}{periodos}"
+    saida = pasta / f"resumo_evolucao_{args.tipo.replace(':', '-')}_{sufixo}.pdf"
+    url = dash.resolve().as_uri() + f"#comparar/{args.tipo}/{rota}"
     subprocess.run([nav, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={saida}", url], check=True, capture_output=True)
     print(f"PDF gerado: {saida}  (a partir de {dash.name})")

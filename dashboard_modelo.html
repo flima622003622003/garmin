@@ -116,6 +116,8 @@ footer { margin-top: 28px; font-size: 12px; color: var(--text-secondary); }
 .pair label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary);
   text-transform: uppercase; letter-spacing: .04em; }
 .pair select { min-width: 120px; text-transform: none; letter-spacing: 0; }
+.pair input[type=month] { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; text-transform: none; letter-spacing: 0; color-scheme: light dark; }
 .pair select.wide { min-width: 320px; max-width: 100%; }
 td.lbl { color: var(--text-primary); }
 button.primary { background: #1b64be; color: #fff; border-color: #1b64be; font-weight: 600; padding: 8px 16px; }
@@ -176,9 +178,13 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
   #relatorio { display: block !important; }
   .r-total { margin-top: 14px; }
   .r-sec { margin-top: 18px; }
-  .r-dest li { margin: 4px 0; }
+  .r-dest li { margin: 4px 0; font-size: 13px; }
+  .r-sec h2 { font-size: 17px; }
+  .r-head h1 { font-size: 22px; }
   .r-dest li small { font-size: 11px; }
-  .r-nota { margin-top: 12px; }
+  .r-nota { margin-top: 10px; font-size: 11px; }
+  .r-mini td { padding: 3px 8px; }
+  .r-sec .sub { margin-bottom: 8px; }
   .r-page { border: 0; padding: 0; margin: 0; }
   .r-dest { grid-template-columns: 1fr 1fr; }
   .r-sec { break-inside: auto; }
@@ -229,19 +235,25 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
     </section>
 
     <section class="card" style="margin-top:12px">
-      <div class="card-head"><h2>Comparar dois períodos</h2>
-        <button type="button" id="btnPdf" class="primary" title="Resumo do que melhorou e do que piorou de A para B">Gerar PDF resumido</button></div>
+      <div class="card-head"><h2>Antes × agora</h2>
+        <button type="button" id="btnPdf" class="primary" title="Resumo do que melhorou e do que piorou">Gerar PDF resumido</button></div>
       <div class="pair">
-        <fieldset><legend>Período A</legend>
+        <label>Comparar <select id="pPreset" class="wide"></select></label>
+        <label>Entrou no centro em <input type="month" id="pEntrada"></label>
+      </div>
+      <div class="pair" id="pPers" hidden>
+        <fieldset><legend>Antes</legend>
           <label>De <select id="pAde"></select></label>
           <label>Até <select id="pAate"></select></label></fieldset>
-        <fieldset><legend>Período B</legend>
+        <fieldset><legend>Agora</legend>
           <label>De <select id="pBde"></select></label>
           <label>Até <select id="pBate"></select></label></fieldset>
       </div>
+      <p class="resumo" id="pAviso" hidden></p>
       <div class="table-wrap"><table id="tPeriodos"></table></div>
       <p class="nota">Valores são a média por atividade no período. "Melhorou/piorou" só aparece onde o sentido é claro (ex.: ritmo menor é melhor); nas demais a variação fica neutra.
-        O botão "Gerar PDF resumido" usa o tipo de atividade e os períodos escolhidos aqui; na janela que abrir, escolha <b>Salvar como PDF</b>.</p>
+        <b>*</b> Depende dos treinos feitos no período: mais tiros, rodagens longas ou subidas mudam esse número sem que o condicionamento tenha mudado.
+        A data de entrada no centro fica guardada neste navegador. O botão "Gerar PDF resumido" usa o tipo de atividade e a comparação escolhidos aqui; na janela que abrir, escolha <b>Salvar como PDF</b>.</p>
     </section>
 
     <section class="card" style="margin-top:12px">
@@ -572,9 +584,9 @@ const pos = v => (typeof v === "number" && isFinite(v) && v > 0) ? v : null;
 const MET = [
   { k: "s",     r: "Duração", tipo: "dur", dir: 0 },
   { k: "km",    r: "Distância", u: "km", dec: 2, dir: 0 },
-  { k: "pace",  r: "Ritmo médio", tipo: "tempo", u: "/km", dir: -1, inv: 1 },
-  { k: "vel",   r: "Velocidade média", u: "km/h", dec: 1, dir: 1 },
-  { k: "p100",  r: "Ritmo por 100 m", tipo: "tempo", u: "/100 m", dir: -1, inv: 1 },
+  { k: "pace",  r: "Ritmo médio", tipo: "tempo", u: "/km", dep: 1, dir: -1, inv: 1 },
+  { k: "vel",   r: "Velocidade média", u: "km/h", dec: 1, dep: 1, dir: 1 },
+  { k: "p100",  r: "Ritmo por 100 m", tipo: "tempo", u: "/100 m", dep: 1, dir: -1, inv: 1 },
   { k: "fc",    r: "FC média", u: "bpm", dir: 0 },
   { k: "fcx",   r: "FC máxima", u: "bpm", dir: 0 },
   { k: "efi",   r: "Eficiência (metros por batimento)", u: "m/bat", dec: 2, dir: 1,
@@ -592,15 +604,15 @@ const MET = [
   { k: "vo2",   r: "VO2 máx", dir: 1 },
   { k: "cad",   r: "Cadência", u: "passos/min", dir: 0 },
   { k: "pas",   r: "Comprimento da passada", u: "cm", dir: 0 },
-  { k: "gct",   r: "Tempo de contato com o solo", u: "ms", dir: -1 },
-  { k: "ov",    r: "Oscilação vertical", u: "cm", dec: 1, dir: -1 },
-  { k: "vr",    r: "Razão vertical", u: "%", dec: 1, dir: -1 },
+  { k: "gct",   r: "Tempo de contato com o solo", u: "ms", dep: 1, dir: -1 },
+  { k: "ov",    r: "Oscilação vertical", u: "cm", dec: 1, dep: 1, dir: -1 },
+  { k: "vr",    r: "Razão vertical", u: "%", dec: 1, dep: 1, dir: -1 },
   { k: "pot",   r: "Potência média", u: "W", dir: 0 },
   { k: "potn",  r: "Potência normalizada", u: "W", dir: 0 },
-  { k: "b1",    r: "Melhor 1 km", tipo: "tempo", dir: -1, inv: 1 },
-  { k: "b5",    r: "Melhor 5 km", tipo: "tempo", dir: -1, inv: 1 },
-  { k: "b10",   r: "Melhor 10 km", tipo: "tempo", dir: -1, inv: 1 },
-  { k: "b100",  r: "Melhor 100 m", tipo: "tempo", dir: -1, inv: 1 },
+  { k: "b1",    r: "Melhor 1 km", tipo: "tempo", dep: 1, dir: -1, inv: 1 },
+  { k: "b5",    r: "Melhor 5 km", tipo: "tempo", dep: 1, dir: -1, inv: 1 },
+  { k: "b10",   r: "Melhor 10 km", tipo: "tempo", dep: 1, dir: -1, inv: 1 },
+  { k: "b100",  r: "Melhor 100 m", tipo: "tempo", dep: 1, dir: -1, inv: 1 },
   { k: "swolf", r: "SWOLF", dir: -1 },
   { k: "brc",   r: "Cadência de braçada", u: "braç/min", dir: 0 },
   { k: "bd",    r: "Distância por braçada", u: "m", dec: 2, dir: 1 },
@@ -773,31 +785,85 @@ function variacao(m, a, b) {
 // ---------- dois períodos ----------
 function mesesDe(L) { return [...new Set(L.map(a => a.d.slice(0, 7)))].sort(); }
 const rotMes = k => `${MESES[+k.slice(5) - 1]}/${k.slice(0, 4)}`;
+const PRESETS = [
+  ["ult3", "Últimos 3 meses × 3 meses anteriores"],
+  ["mes", "Este mês × mês passado"],
+  ["ano", "Este ano × mesmo período do ano passado"],
+  ["centro", "Desde que entrou no centro"],
+  ["pers", "Escolher os meses"],
+];
+const rotPreset = k => (PRESETS.find(p => p[0] === k) || ["", ""])[1];
+const somaMes = (k, n) => { const d = new Date(+k.slice(0, 4), +k.slice(5) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const mesesEntre = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5));
+const ultimoMes = () => datas[datas.length - 1].slice(0, 7);          // "agora" = mês da última atividade baixada
+const chaveEntrada = () => "garmin.entrada." + (NOME || "aluno");
+const lerEntrada = () => { try { return localStorage.getItem(chaveEntrada()) || ""; } catch (e) { return ""; } };
+function gravarEntrada(v) { try { v ? localStorage.setItem(chaveEntrada(), v) : localStorage.removeItem(chaveEntrada()); } catch (e) { } }
+
+// períodos de cada comparação pronta; ms = meses com atividade do tipo escolhido
+function periodosDoPreset(p, ms) {
+  const M = ultimoMes();
+  if (p === "ult3") return { A: [somaMes(M, -5), somaMes(M, -3)], B: [somaMes(M, -2), M] };
+  if (p === "mes") return { A: [somaMes(M, -1), somaMes(M, -1)], B: [M, M] };
+  if (p === "ano") { const y = +M.slice(0, 4); return { A: [`${y - 1}-01`, `${y - 1}${M.slice(4)}`], B: [`${y}-01`, M] }; }
+  if (p === "centro") {
+    const E = comp.entrada;
+    if (!E) return { erro: "Informe ao lado o mês e o ano em que entrou no centro." };
+    if (E > M) return { erro: `A data de entrada (${rotMes(E)}) é depois da última atividade registrada (${rotMes(M)}).` };
+    const ini = E < ms[0] ? ms[0] : E, n = mesesEntre(ini, M) + 1;
+    if (n < 2) return { erro: "Ainda não há dois meses de atividades desde a entrada no centro." };
+    const q = Math.min(3, Math.floor(n / 2));
+    return { A: [ini, somaMes(ini, q - 1)], B: [somaMes(M, -(q - 1)), M],
+      aviso: ini !== E ? `Os registros deste tipo de atividade começam em ${rotMes(ini)}, depois da entrada no centro (${rotMes(E)}); o "antes" usa os primeiros meses com registro.` : "" };
+  }
+  return null;
+}
+
+function montarAntesAgora() {
+  comp.entrada = comp.entrada || lerEntrada();
+  comp.preset = comp.preset || (comp.entrada ? "centro" : "ult3");
+  $("pPreset").innerHTML = PRESETS.map(([k, r]) => `<option value="${k}">${r}</option>`).join("");
+  $("pPreset").value = comp.preset;
+  $("pPreset").onchange = e => { comp.preset = e.target.value; renderPeriodos(); };
+  $("pEntrada").max = ultimoMes();
+  $("pEntrada").value = comp.entrada;
+  $("pEntrada").onchange = e => {
+    comp.entrada = e.target.value; gravarEntrada(comp.entrada);
+    if (comp.entrada) { comp.preset = "centro"; $("pPreset").value = "centro"; }
+    renderPeriodos();
+  };
+}
+
 function renderPeriodos() {
   const L = daSelecao(), ms = mesesDe(L);
-  if (!ms.length) { $("tPeriodos").innerHTML = ""; return; }
-  const ok = p => p.length === 2 && ms.includes(p[0]) && ms.includes(p[1]);
-  if (!ok(comp.pA) || !ok(comp.pB)) {
-    const q = Math.max(1, Math.min(3, Math.floor(ms.length / 2)));
-    comp.pA = [ms[0], ms[q - 1]]; comp.pB = [ms[ms.length - q], ms[ms.length - 1]];
+  const aviso = txt => { $("pAviso").hidden = !txt; $("pAviso").innerHTML = txt ? `<span class="muted">${txt}</span>` : ""; };
+  aviso("");
+  if (!ms.length) { $("tPeriodos").innerHTML = ""; renderResumo(); return; }
+  $("pPers").hidden = comp.preset !== "pers";
+  comp.avisoP = "";
+  if (comp.preset === "pers") {
+    const ok = p => p.length === 2 && ms.includes(p[0]) && ms.includes(p[1]);
+    if (!ok(comp.pA) || !ok(comp.pB)) {
+      const q = Math.max(1, Math.min(3, Math.floor(ms.length / 2)));
+      comp.pA = [ms[0], ms[q - 1]]; comp.pB = [ms[ms.length - q], ms[ms.length - 1]];
+    }
+    const opts = ms.map(k => `<option value="${k}">${rotMes(k)}</option>`).join("");
+    [["pAde", comp.pA[0]], ["pAate", comp.pA[1]], ["pBde", comp.pB[0]], ["pBate", comp.pB[1]]].forEach(([id, v]) => { $(id).innerHTML = opts; $(id).value = v; });
+  } else {
+    const r = periodosDoPreset(comp.preset, ms);
+    if (r.erro) { comp.pA = []; comp.pB = []; aviso(r.erro); $("tPeriodos").innerHTML = ""; renderResumo(); return; }
+    comp.pA = r.A; comp.pB = r.B; comp.avisoP = r.aviso || ""; aviso(r.aviso);
   }
-  const opts = ms.map(k => `<option value="${k}">${rotMes(k)}</option>`).join("");
-  [["pAde", comp.pA[0]], ["pAate", comp.pA[1]], ["pBde", comp.pB[0]], ["pBate", comp.pB[1]]].forEach(([id, v]) => { $(id).innerHTML = opts; $(id).value = v; });
-  const noP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return L.filter(a => a.d.slice(0, 7) >= x && a.d.slice(0, 7) <= y); };
-  const A = noP(comp.pA), B = noP(comp.pB);
-  const semanas = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]];
-    const d0 = new Date(x + "-01"), d1 = new Date(y + "-01"); d1.setMonth(d1.getMonth() + 1); return (d1 - d0) / (7 * 864e5); };
-  const media = (m, X) => { const v = X.map(a => val(m, a)).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
-  const freq = { r: "Atividades por semana", dec: 1, dir: 1 };
+  const A = L.filter(a => naFaixa(a, comp.pA)), B = L.filter(a => naFaixa(a, comp.pB));
+  if (!A.length || !B.length) aviso(`Nenhuma atividade deste tipo em ${!A.length ? "“antes” (" + rotP(comp.pA) + ")" : "“agora” (" + rotP(comp.pB) + ")"}. Escolha outra comparação.`);
   let rows = `<tr><td class="lbl">Nº de atividades</td><td class="num">${A.length}</td><td class="num">${B.length}</td><td class="num">${variacao({ dir: 0 }, A.length || null, B.length || null)}</td></tr>`;
-  const fA = A.length / semanas(comp.pA), fB = B.length / semanas(comp.pB);
-  rows += `<tr><td class="lbl">${freq.r}</td><td class="num">${fmtV(freq, fA || null)}</td><td class="num">${fmtV(freq, fB || null)}</td><td class="num">${variacao(freq, fA || null, fB || null)}</td></tr>`;
+  const fA = A.length / semanasP(comp.pA), fB = B.length / semanasP(comp.pB);
+  rows += `<tr><td class="lbl">${FREQ.r}</td><td class="num">${fmtV(FREQ, fA || null)}</td><td class="num">${fmtV(FREQ, fB || null)}</td><td class="num">${variacao(FREQ, fA || null, fB || null)}</td></tr>`;
   metDisponiveis(L).forEach(m => {
-    const a = media(m, A), b = media(m, B);
-    rows += `<tr><td class="lbl">${m.r}</td><td class="num">${fmtV(m, a)}</td><td class="num">${fmtV(m, b)}</td><td class="num">${variacao(m, a, b)}</td></tr>`;
+    const a = mediaDe(m, A), b = mediaDe(m, B);
+    rows += `<tr><td class="lbl">${m.r}${m.dep ? ' <b title="Depende dos treinos feitos no período">*</b>' : ""}</td><td class="num">${fmtV(m, a)}</td><td class="num">${fmtV(m, b)}</td><td class="num">${variacao(m, a, b)}</td></tr>`;
   });
-  const rp = p => p[0] === p[1] ? rotMes(p[0]) : `${rotMes(p[0])} – ${rotMes(p[1])}`;
-  $("tPeriodos").innerHTML = `<thead><tr><th>Métrica</th><th class="num">A: ${rp(comp.pA)}</th><th class="num">B: ${rp(comp.pB)}</th><th class="num">Variação de A para B</th></tr></thead><tbody>${rows}</tbody>`;
+  $("tPeriodos").innerHTML = `<thead><tr><th>Métrica</th><th class="num">Antes: ${rotP(comp.pA)}</th><th class="num">Agora: ${rotP(comp.pB)}</th><th class="num">Variação</th></tr></thead><tbody>${rows}</tbody>`;
   renderResumo();
 }
 
@@ -948,7 +1014,7 @@ function saudeResumo(pA, pB) {
   const med = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
   const noP = (lista, p, i) => lista.filter(x => naFaixa({ d: x[0] }, p) && x[i]).map(x => x[i]);
   const rhr = PERFIL.rhr || [], pm = PERFIL.prevm || [];
-  const linhas = [{ m: { k: "rhr", r: "FC de repouso", u: "bpm", dir: -1 }, a: med(noP(rhr, pA, 1)), b: med(noP(rhr, pB, 1)) }];
+  const linhas = [{ m: { k: "rhr", r: "FC de repouso", u: "bpm", dec: 1, dir: -1 }, a: med(noP(rhr, pA, 1)), b: med(noP(rhr, pB, 1)) }];
   PREV_ROT.forEach((r, i) => linhas.push({ m: { k: "prev" + i, r: "Previsão " + r, tipo: "tempo", dir: -1 },
     a: med(noP(pm, pA, i + 1)), b: med(noP(pm, pB, i + 1)) }));
   return marcar(linhas).filter(l => l.a != null && l.b != null);
@@ -981,46 +1047,54 @@ const EXPL = {
 };
 const FREQ = { k: "freq", r: "Atividades por semana", dec: 1, dir: 1 };
 const naFaixa = (a, p) => { const m = a.d.slice(0, 7), [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return m >= x && m <= y; };
-const semanasP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; const d0 = new Date(x + "-01T00:00"), d1 = new Date(y + "-01T00:00"); d1.setMonth(d1.getMonth() + 1); return (d1 - d0) / (7 * 864e5); };
+const semanasP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; const d0 = new Date(x + "-01T00:00"), d1 = new Date(y + "-01T00:00"); d1.setMonth(d1.getMonth() + 1);
+  const fim = new Date(datas[datas.length - 1].slice(0, 10) + "T00:00"); fim.setDate(fim.getDate() + 1);   // mês em curso: só até o último dia com dados
+  return Math.max(1, (Math.min(d1, fim) - d0) / 864e5) / 7; };
 const mediaDe = (m, X) => { const v = X.map(a => val(m, a)).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
 const pctDe = (a, b) => (a == null || b == null || !a) ? null : (b - a) / a * 100;
 const fmtPct = p => `${p > 0 ? "+" : p < 0 ? "−" : ""}${nfd(Math.abs(p) < 10 ? 1 : 0).format(Math.abs(p))}%`;
 const rotP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return x === y ? rotMes(x) : `${rotMes(x)} a ${rotMes(y)}`; };
 
+const deltaTxt = l => `${l.melhor > 0 ? "▲" : "▼"} ` + (l.m.tipo === "tempo"
+  ? `${fmtMMSS(Math.abs(l.b - l.a))} ${l.b < l.a ? "mais rápido" : "mais lento"}`
+  : `${nfd(Math.abs(l.p) < 10 ? 1 : 0).format(Math.abs(l.p))}% ${l.melhor > 0 ? "melhor" : "pior"}`);
 function frase(l) {
-  const m = l.m, c = l.melhor > 0 ? "up" : "down";
-  let delta;
-  if (m.tipo === "tempo") delta = `${fmtMMSS(Math.abs(l.b - l.a))} ${l.b < l.a ? "mais rápido" : "mais lento"}`;
-  else delta = `${nfd(Math.abs(l.p) < 10 ? 1 : 0).format(Math.abs(l.p))}% ${l.melhor > 0 ? "melhor" : "pior"}`;
-  return `<li><b>${m.r}</b>: ${fmtV(m, l.a)} → ${fmtV(m, l.b)} <span class="${c}">${l.melhor > 0 ? "▲" : "▼"} ${delta}</span>${EXPL[m.k] ? `<small>${EXPL[m.k]}</small>` : ""}</li>`;
+  return `<li><b>${l.m.r}</b>: ${fmtV(l.m, l.a)} → ${fmtV(l.m, l.b)} <span class="${l.melhor > 0 ? "up" : "down"}">${deltaTxt(l)}</span>${EXPL[l.m.k] ? `<small>${EXPL[l.m.k]}</small>` : ""}</li>`;
 }
 
 const marcar = linhas => { linhas.forEach(l => { l.p = pctDe(l.a, l.b);
   l.melhor = l.p == null || !l.m.dir || Math.abs(l.p) < 1 ? 0 : ((l.p > 0) === (l.m.dir > 0) ? 1 : -1); }); return linhas; };
 const rotSelecao = () => ($("cTipo").selectedOptions[0]?.textContent || "").replace(/\s*\(\d+\)$/, "") + (comp.ex ? " — " + nomeEx(comp.ex) : "");
 
-// monta o resumo impresso: mesmo tipo de atividade e mesmos períodos do quadro "Comparar dois períodos"
+// resumo impresso: mesmo tipo de atividade e mesma comparação do quadro "Antes × agora"
 function renderResumo() {
   const L = daSelecao(), pA = comp.pA, pB = comp.pB;
   if (!L.length || pA.length !== 2 || pB.length !== 2) { $("relatorio").innerHTML = ""; return; }
   const A = L.filter(a => naFaixa(a, pA)), B = L.filter(a => naFaixa(a, pB));
   const fA = A.length / semanasP(pA), fB = B.length / semanasP(pB);
-  const linhas = marcar([{ m: FREQ, a: fA || null, b: fB || null }, ...metDisponiveis(L).map(m => ({ m, a: mediaDe(m, A), b: mediaDe(m, B) }))]);
-  const ord = s => linhas.filter(l => l.melhor === s && l.a != null && l.b != null).sort((x, y) => Math.abs(y.p) - Math.abs(x.p));
-  const boas = ord(1), ruins = ord(-1);
+  const linhas = marcar([{ m: FREQ, a: fA || null, b: fB || null }, ...metDisponiveis(L).map(m => ({ m, a: mediaDe(m, A), b: mediaDe(m, B) }))])
+    .filter(l => l.melhor && l.a != null && l.b != null).sort((x, y) => Math.abs(y.p) - Math.abs(x.p));
+  const boas = linhas.filter(l => !l.m.dep && l.melhor > 0), ruins = linhas.filter(l => !l.m.dep && l.melhor < 0);
+  const dep = linhas.filter(l => l.m.dep);
   const saude = saudeResumo(pA, pB), sBoas = saude.filter(l => l.melhor > 0), sRuins = saude.filter(l => l.melhor < 0);
   const caixa = (b, r) => `<div class="r-dest">
       <div class="boa"><h3 class="up">▲ O que melhorou</h3><ul>${b.length ? b.map(frase).join("") : `<li class="muted">Nenhum indicador melhorou de forma clara.</li>`}</ul></div>
       <div class="ruim"><h3 class="down">▼ O que piorou</h3><ul>${r.length ? r.map(frase).join("") : `<li class="muted">Nenhum indicador piorou de forma clara.</li>`}</ul></div></div>`;
-  const rot = rotSelecao();
+  const rot = rotSelecao(), up = boas.length + sBoas.length, dn = ruins.length + sRuins.length;
+  const nAt = n => `${n} ${n === 1 ? "atividade" : "atividades"}`;
+  const qual = comp.preset === "pers" ? "" : rotPreset(comp.preset) + (comp.preset === "centro" ? ` (${rotMes(comp.entrada)})` : "");
   $("relatorio").innerHTML = `<div class="r-page">
     <div class="r-head"><div><h1>Resumo de evolução</h1><div class="who">${esc(NOME || "Atividades Garmin")} · ${esc(rot)}</div></div>
-      <div class="per"><b>A: ${rotP(pA)}</b> (antes) · ${A.length} ${A.length === 1 ? "atividade" : "atividades"}<br><b>B: ${rotP(pB)}</b> (depois) · ${B.length} ${B.length === 1 ? "atividade" : "atividades"}<br>Gerado em ${GERADO_EM}</div></div>
-    <p class="r-total">Do período A para o B, <span class="up">▲ ${boas.length + sBoas.length} ${boas.length + sBoas.length === 1 ? "indicador melhorou" : "indicadores melhoraram"}</span>
-      e <span class="down">▼ ${ruins.length + sRuins.length} ${ruins.length + sRuins.length === 1 ? "piorou" : "pioraram"}</span>.</p>
+      <div class="per">${qual ? esc(qual) + "<br>" : ""}<b>Antes: ${rotP(pA)}</b> · ${nAt(A.length)}<br><b>Agora: ${rotP(pB)}</b> · ${nAt(B.length)}<br>Gerado em ${GERADO_EM}</div></div>
+    ${comp.avisoP ? `<p class="r-nota" style="margin-top:12px">${comp.avisoP}</p>` : ""}
+    <p class="r-total">Nos indicadores principais, <span class="up">▲ ${up} ${up === 1 ? "melhorou" : "melhoraram"}</span>
+      e <span class="down">▼ ${dn} ${dn === 1 ? "piorou" : "pioraram"}</span>.</p>
     <section class="r-sec"><h2>${esc(rot)}</h2><p class="sub">Média por atividade em cada período</p>${caixa(boas, ruins)}</section>
-    ${saude.length ? `<section class="r-sec"><h2>Saúde e condicionamento geral</h2><p class="sub">Medidas do relógio. Previsões de prova: ${EXPL.prev}</p>${caixa(sBoas, sRuins)}</section>` : ""}
-    <p class="r-nota">Mudanças menores que 1% contam como "sem mudança". Números sem "melhor" ou "pior" definido, como duração e calorias, ficam fora deste resumo; a tabela completa está no painel.</p>
+    ${saude.length ? `<section class="r-sec"><h2>Saúde e condicionamento geral</h2><p class="sub">Medidas do relógio. As previsões são o tempo de prova que ele estima para hoje: menor é melhor.</p>${caixa(sBoas, sRuins)}</section>` : ""}
+    ${dep.length ? `<section class="r-sec"><h2>Também mudou, mas depende dos treinos</h2>
+      <p class="sub">Variam com o tipo de treino do período (tiros, rodagens longas, subidas): leia junto com o planejamento do treinador.</p>
+      <div class="r-mini"><table><tbody>${dep.map(l => `<tr><td class="lbl">${l.m.r}</td><td class="num">${fmtV(l.m, l.a)} → ${fmtV(l.m, l.b)}</td><td class="num"><span class="${l.melhor > 0 ? "up" : "down"}">${deltaTxt(l)}</span></td></tr>`).join("")}</tbody></table></div></section>` : ""}
+    <p class="r-nota">Mudanças menores que 1% contam como "sem mudança". A tabela completa, com duração, calorias e outros números, está no painel.</p>
   </div>`;
 }
 
@@ -1034,16 +1108,20 @@ function imprimirResumo() {
 montarComp();
 $("btnPdf").onclick = imprimirResumo;
 $("perfilLinha").textContent = linhaPerfil();
-// atalhos: #perfil · #comparar/<tipo> · #comparar/<tipo>/<A de:até>/<B de:até>
-// ex.: #comparar/g:corrida/2025-12:2026-02/2026-10:2026-12  (links antigos #relatorio/<A>/<B> caem aqui também)
+// atalhos: #perfil · #comparar/<tipo> · #comparar/<tipo>/<ult3|mes|ano|centro:AAAA-MM> · #comparar/<tipo>/<antes de:até>/<agora de:até>
+// ex.: #comparar/g:corrida/centro:2025-03   ou   #comparar/g:corrida/2025-12:2026-02/2026-10:2026-12  (links antigos #relatorio/<A>/<B> também)
 const atalho = location.hash.split("/").map(decodeURIComponent);
-if (atalho[0] === "#perfil") trocarAba("perfil");
-else if (atalho[0] === "#comparar" || atalho[0] === "#relatorio") {
+if (atalho[0] === "#comparar" || atalho[0] === "#relatorio") {
   const [t, pa, pb] = atalho[0] === "#relatorio" ? ["", atalho[1], atalho[2]] : atalho.slice(1, 4);
   if (t && $("cTipo").querySelector(`[value="${t}"]`)) { comp.tipo = t; $("cTipo").value = t; }
-  if (pa && pb) { const a = pa.split(":"), b = pb.split(":"); comp.pA = [a[0], a[1] || a[0]]; comp.pB = [b[0], b[1] || b[0]]; }
-  trocarAba("comp");
-} else render();
+  if (pa && pb) { const a = pa.split(":"), b = pb.split(":"); comp.pA = [a[0], a[1] || a[0]]; comp.pB = [b[0], b[1] || b[0]]; comp.preset = "pers"; }
+  else if (pa && pa.startsWith("centro:")) { comp.entrada = pa.slice(7); comp.preset = "centro"; }
+  else if (pa && PRESETS.some(p => p[0] === pa)) comp.preset = pa;
+}
+montarAntesAgora();
+if (atalho[0] === "#perfil") trocarAba("perfil");
+else if (atalho[0] === "#comparar" || atalho[0] === "#relatorio") trocarAba("comp");
+else render();
 </script>
 </body>
 </html>
