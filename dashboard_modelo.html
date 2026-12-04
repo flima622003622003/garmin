@@ -338,7 +338,7 @@ const fmtDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Mat
   return h ? `${h}h${String(m).padStart(2,"0")}` : `${m}:${String(ss).padStart(2,"0")}`; };
 const fmtHoras = s => s >= 36000 ? nf0.format(s / 3600) : nf1.format(s / 3600);
 const fmtPace = segPorKm => { if (!isFinite(segPorKm) || segPorKm <= 0) return "—";
-  const m = Math.floor(segPorKm / 60), s = Math.round(segPorKm % 60); return `${m}:${String(s).padStart(2,"0")}`; };
+  const t = Math.round(segPorKm), m = Math.floor(t / 60), s = t % 60; return `${m}:${String(s).padStart(2,"0")}`; };   // arredonda antes: 359,6 s = 6:00, não 5:60
 const fmtData = d => `${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`;
 
 const METRICAS = {
@@ -1115,9 +1115,23 @@ function filtrosAtuais() {
   if (comp.pA.length === 2 && comp.pB.length === 2) f.push(`Antes × agora: ${rotP(comp.pA)} × ${rotP(comp.pB)}`);
   return f;
 }
-function imprimirAba() {
+function preencherCab() {
   const f = filtrosAtuais();
   $("impCab").innerHTML = `<b>${ROT_ABA[abaAtual]}</b>${f.length ? " · " + f.map(esc).join(" · ") : ""} · impresso em ${new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`;
+  return f;
+}
+// na impressão (botão ou Ctrl+P) a tabela da Visão geral sai com todas as atividades do filtro, não só as da tela
+let limiteTela = null;
+window.addEventListener("beforeprint", () => {
+  if (document.body.classList.contains("imp-resumo")) return;
+  preencherCab();
+  if (abaAtual === "geral") { limiteTela = estado.limite; estado.limite = Infinity; renderTabela(filtrados()); }
+});
+window.addEventListener("afterprint", () => {
+  if (limiteTela != null) { estado.limite = limiteTela; limiteTela = null; renderTabela(filtrados()); }
+});
+function imprimirAba() {
+  const f = preencherCab();
   const t = document.title;
   document.title = `Painel Garmin ${NOME} - ${ROT_ABA[abaAtual]}${f.length ? " - " + f.join(", ") : ""}`.replace(/[\/:]/g, "-");
   window.print(); document.title = t;
