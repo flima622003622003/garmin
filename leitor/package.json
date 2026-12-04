@@ -1,0 +1,21 @@
+﻿{
+    "name":  "leitor",
+    "version":  "1.0.0",
+    "description":  "Leitor dos arquivos da Garmin (.zip/.fit) que roda no navegador do aluno",
+    "main":  "index.js",
+    "scripts":  {
+                    "build":  "esbuild entrada.js --bundle --format=iife --global-name=LeitorGarmin --platform=browser --minify --legal-comments=inline --outfile=dist/leitor.js",
+                    "validar":  "node validar.mjs"
+                },
+    "keywords":  [
+
+                 ],
+    "type":  "module",
+    "dependencies":  {
+                         "fflate":  "0.8.3",
+                         "fit-file-parser":  "6.2.10"
+                     },
+    "devDependencies":  {
+                            "esbuild":  "0.28.2"
+                        }
+}

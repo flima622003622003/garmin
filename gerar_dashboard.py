@@ -148,6 +148,12 @@ def main():
     perfil = enxugar_perfil(json.loads(arq_perfil.read_text(encoding="utf-8"))) if arq_perfil.exists() else {}
 
     modelo = (BASE / "dashboard_modelo.html").read_text(encoding="utf-8")
+    # leitor de arquivos da Garmin (leitor/dist/leitor.js, gerado com: cd leitor && npm run build)
+    arq_leitor = BASE / "leitor" / "dist" / "leitor.js"
+    if arq_leitor.exists():
+        modelo = modelo.replace("/*__LEITOR__*/", arq_leitor.read_text(encoding="utf-8"))
+    else:
+        print("Aviso: leitor/dist/leitor.js não encontrado; o botão Carregar meus dados não vai funcionar.")
     html = (modelo
             .replace("/*__DADOS__*/[]", json.dumps(dados, ensure_ascii=False, separators=(",", ":")))
             .replace("/*__PERFIL__*/{}", json.dumps(perfil, ensure_ascii=False, separators=(",", ":")))

@@ -38,6 +38,27 @@ body { margin: 0; background: var(--bg); color: var(--text-primary);
 .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 #impCab { display: none; }
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.aviso-dados { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 14px;
+  display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; }
+.aviso-dados button { padding: 4px 10px; font-size: 13px; }
+#dlgCarregar { max-width: 660px; width: calc(100% - 32px); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px;
+  background: var(--surface-1); color: var(--text-primary); }
+#dlgCarregar::backdrop { background: rgba(0, 0, 0, .45); }
+#dlgCarregar h2 { font-size: 19px; margin: 0; }
+.fechar { border: 0; background: transparent; font-size: 20px; line-height: 1; padding: 4px 8px; }
+.passos { padding-left: 20px; font-size: 14px; margin: 14px 0 6px; }
+.passos li { margin: 8px 0; }
+.passos ul { padding-left: 18px; margin: 6px 0; }
+.passos a { color: var(--series-1-hover, #1b64be); }
+.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); margin: 12px 0; }
+.campo input { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: var(--text-primary); }
+.soltar { display: block; border: 2px dashed var(--border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer;
+  color: var(--text-secondary); font-size: 14px; }
+.soltar.sobre { border-color: var(--series-1); background: var(--accent-soft); }
+.soltar input { display: block; margin: 0 auto 8px; max-width: 100%; }
+#cProg { width: 100%; margin-top: 12px; }
+.dlg-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
 .versao { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--border);
   border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--text-secondary); }
@@ -176,7 +197,7 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #fff; font-size: 13px; }
   .wrap { max-width: none; padding: 0; }
-  .tabs, footer, #tip, button { display: none !important; }
+  .tabs, footer, #tip, button, .aviso-dados, dialog { display: none !important; }
   /* botão "Gerar PDF": a aba aberta, como está na tela, com a linha dos filtros */
   body:not(.imp-resumo) #relatorio, body:not(.imp-resumo) .filters, body:not(.imp-resumo) .pair, body:not(.imp-resumo) .seg { display: none !important; }
   body:not(.imp-resumo) #impCab { display: block; margin: 8px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
@@ -217,8 +238,12 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
       <p id="perfilLinha" style="margin:0 0 2px;font-weight:600"></p>
       <p id="sub"></p>
     </div>
-    <button type="button" id="btnPdfAba" class="primary" title="PDF da aba aberta, com os filtros aplicados">Gerar PDF</button>
+    <div class="acoes">
+      <button type="button" id="btnCarregar">Carregar meus dados</button>
+      <button type="button" id="btnPdfAba" class="primary" title="PDF da aba aberta, com os filtros aplicados">Gerar PDF</button>
+    </div>
   </header>
+  <div class="aviso-dados" id="avisoDados"></div>
   <p id="impCab"></p>
 
   <nav class="tabs" role="tablist" aria-label="Seções">
@@ -311,8 +336,32 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
 </div>
 <div id="tip" role="tooltip"></div>
 
+<dialog id="dlgCarregar" aria-labelledby="dlgTitulo">
+  <div class="card-head"><h2 id="dlgTitulo">Carregar meus dados do Garmin</h2><button type="button" class="fechar" id="cFechar" aria-label="Fechar">✕</button></div>
+  <ol class="passos">
+    <li><b>Baixe seus dados no site da Garmin</b>, pelo navegador (computador ou celular):
+      <ul>
+        <li><b>Tudo de uma vez:</b> entre em <a href="https://www.garmin.com/account/datamanagement/" target="_blank" rel="noopener">garmin.com/account/datamanagement</a>,
+          clique em <i>Exportar seus dados</i> e depois em <i>Solicitar exportação</i>. A Garmin manda por e-mail o link de um arquivo .zip (pode levar alguns dias).</li>
+        <li><b>Uma atividade:</b> em <a href="https://connect.garmin.com/" target="_blank" rel="noopener">connect.garmin.com</a>, abra a atividade, clique na engrenagem ⚙ e em <i>Exportar original</i>.</li>
+      </ul></li>
+    <li><b>Escolha aqui os arquivos baixados</b> (.zip ou .fit; não precisa descompactar). Para atualizar depois, carregue só as atividades novas.</li>
+  </ol>
+  <label class="campo">Seu nome <input type="text" id="cNome" autocomplete="name" placeholder="como quer aparecer no painel"></label>
+  <label class="soltar" id="cSoltar"><input type="file" id="cArquivos" accept=".zip,.fit" multiple>Clique para escolher ou arraste os arquivos para cá</label>
+  <progress id="cProg" hidden></progress>
+  <p class="nota" id="cStatus" aria-live="polite"></p>
+  <p class="nota">Os arquivos são lidos neste navegador e os dados ficam guardados só neste aparelho. Nada é enviado para a internet.</p>
+  <div class="dlg-acoes"><button type="button" id="cCancelar">Cancelar</button><button type="button" id="cVer" class="primary" disabled>Ver meu painel</button></div>
+</dialog>
+
+<script>/*__LEITOR__*/</script>
 <script>
-const DADOS = /*__DADOS__*/[];
+// dados que o próprio aluno carregou (ficam só neste navegador); sem eles, o painel mostra o exemplo embutido
+const CHAVE_MEUS = "garmin.meusDados";
+const MEUS = (() => { try { const m = JSON.parse(localStorage.getItem(CHAVE_MEUS) || "null");
+  return m && Array.isArray(m.atividades) && m.atividades.length ? m : null; } catch (e) { return null; } })();
+const DADOS = MEUS ? MEUS.atividades : /*__DADOS__*/[];
 const GERADO_EM = "__GERADO_EM__";
 
 const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -902,10 +951,11 @@ function renderExercicios() {
 }
 
 // ===================== Perfil =====================
-const PERFIL = /*__PERFIL__*/{};
+const PERFIL = MEUS ? (p => ({ nome: MEUS.nome, sexo: p.sexo, peso: p.peso, alt: p.alt, idade: p.idade, rhrCfg: p.rhr,
+  vo2: p.vo2 ? Math.round(p.vo2) : null, atualizado: MEUS.carregadoEm, doArquivo: true }))(MEUS.perfil || {}) : /*__PERFIL__*/{};
 const SEXO = { MALE: "Masculino", FEMALE: "Feminino" };
 const PREV_ROT = ["5 km", "10 km", "Meia maratona", "Maratona"];
-function idadeHoje() { if (!PERFIL.nasc) return null; const n = new Date(PERFIL.nasc + "T12:00"), h = new Date();
+function idadeHoje() { if (!PERFIL.nasc) return PERFIL.idade || null; const n = new Date(PERFIL.nasc + "T12:00"), h = new Date();
   let i = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) i--; return i; }
 const imc = () => PERFIL.ifit?.imc || (PERFIL.peso && PERFIL.alt ? PERFIL.peso / (PERFIL.alt / 100) ** 2 : null);
 function fmtRec(r) { const [, , tipo, v] = r;
@@ -929,6 +979,7 @@ function tilesPerfil(compacto) {
   if (PERFIL.vo2) t.push(["VO2máx (corrida)", PERFIL.vo2, "", "capacidade aeróbica estimada"]);
   if (PERFIL.rhrHoje) t.push(["FC de repouso", PERFIL.rhrHoje, "bpm", PERFIL.rhr7 ? `média dos últimos 7 dias: ${PERFIL.rhr7} bpm` : ""]);
   if (!compacto && f.min_vigorosos_sem) t.push(["Minutos vigorosos", nf0.format(f.min_vigorosos_sem), "por semana", f.dias_vigorosos_sem ? `${nf1.format(f.dias_vigorosos_sem)} dias vigorosos por semana` : ""]);
+  if (PERFIL.rhrCfg) t.push(["FC de repouso", PERFIL.rhrCfg, "bpm", "configurada no relógio"]);
   if (PERFIL.relogio) t.push(["Relógio", PERFIL.relogio, "", PERFIL.firmware ? "software " + PERFIL.firmware : ""]);
   return t.map(([l, v, u, n]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val"${typeof v === "string" && v.length > 6 ? ' style="font-size:19px;line-height:1.25"' : ""}>${v}${u ? `<small>${u}</small>` : ""}</div>${n ? `<div class="lbl" style="font-size:12px;margin-top:2px">${n}</div>` : ""}</div>`).join("");
 }
@@ -956,6 +1007,14 @@ function serieDiaria(pts, m, rotulo) {
 function renderPerfil() {
   const box = $("painelPerfil");
   if (!PERFIL.nome) { box.innerHTML = `<section class="card" style="margin-top:18px"><div class="empty">Sem dados de perfil. Rode <code>python baixar_atividades.py</code> de novo para baixá-los.</div></section>`; return; }
+  if (PERFIL.doArquivo) {
+    box.innerHTML = `<section class="card" style="margin-top:18px"><div class="card-head"><h2>Sobre ${esc(PERFIL.nome.split(" ")[0])}</h2>
+      <span class="muted" style="font-size:13px">dados dos arquivos carregados em ${fmtData(PERFIL.atualizado)}</span></div>
+      <div class="kpis">${tilesPerfil(false)}</div>
+      <p class="nota">Os arquivos exportados da Garmin trazem as atividades e os dados do relógio, mas não trazem a FC de repouso dia a dia, as previsões de prova nem os recordes pessoais.
+        O VO2 máx de cada corrida aparece em Comparar e evolução.</p></section>`;
+    return;
+  }
   const rhr = PERFIL.rhr || [];
   let rhrHtml = "", rhrRes = "";
   const g = serieDiaria(rhr, null, "FC de repouso dia a dia");
@@ -1010,7 +1069,8 @@ function saudeResumo(pA, pB) {
 }
 
 // ===================== Resumo em PDF =====================
-const NOME = "__NOME__";
+const NOME_EXEMPLO = "__NOME__";
+const NOME = MEUS ? (MEUS.nome || "") : NOME_EXEMPLO;
 const EXPL = {
   freq: "Média de atividades por semana no período. Mais constância costuma trazer mais resultado.",
   pace: "Tempo médio para percorrer 1 km. Quanto menor, mais rápido.",
@@ -1137,7 +1197,74 @@ function imprimirAba() {
   window.print(); document.title = t;
 }
 
+// ---------- carregar meus dados ----------
+let lidos = null;
+const msgCarga = html => { $("cStatus").innerHTML = html; };
+function abrirCarregar() {
+  $("cNome").value = MEUS ? MEUS.nome : ""; $("cArquivos").value = ""; msgCarga(""); $("cProg").hidden = true; $("cVer").disabled = true; lidos = null;
+  $("dlgCarregar").showModal();
+}
+async function processarArquivos(lista) {
+  const files = [...lista];
+  if (!files.length) return;
+  if (typeof LeitorGarmin === "undefined") { msgCarga(`<span class="bad">O leitor de arquivos não está nesta versão do painel.</span>`); return; }
+  $("cVer").disabled = true; $("cProg").hidden = false; $("cProg").removeAttribute("value");
+  try {
+    const r = await LeitorGarmin.lerArquivos(files, p => {
+      if (p.fase === "abrindo") msgCarga(`Abrindo ${esc(p.nome)}…`);
+      else { $("cProg").max = p.total; $("cProg").value = p.feitos; msgCarga(`Lendo atividades: ${p.feitos} de ${p.total} arquivos…`); }
+    });
+    $("cProg").hidden = true;
+    if (!r.atividades.length) { msgCarga(`<span class="bad">Nenhuma atividade encontrada nesses arquivos.</span> Escolha o .zip baixado da Garmin ou arquivos .fit de atividades.`); return; }
+    // junta com o que já estava guardado: a mesma atividade não entra duas vezes
+    const base = new Map((MEUS ? MEUS.atividades : []).map(a => [a.id, a]));
+    let novas = 0; r.atividades.forEach(a => { if (!base.has(a.id)) novas++; base.set(a.id, a); });
+    lidos = { atividades: [...base.values()], perfil: { ...(MEUS ? MEUS.perfil : {}), ...r.perfil } };
+    const ds = r.atividades.map(a => a.d).sort();
+    msgCarga(`<span class="good">${r.atividades.length} ${r.atividades.length === 1 ? "atividade lida" : "atividades lidas"}</span>, de ${fmtData(ds[0])} a ${fmtData(ds[ds.length - 1])}` +
+      (MEUS ? ` (${novas} ${novas === 1 ? "nova" : "novas"})` : "") + "." + (r.erros ? ` ${r.erros} arquivo(s) não puderam ser lidos.` : "") + ` Clique em “Ver meu painel”.`);
+    if (!$("cNome").value.trim() && r.perfil.nome) $("cNome").value = r.perfil.nome;
+    $("cVer").disabled = false;
+  } catch (e) { $("cProg").hidden = true; msgCarga(`<span class="bad">Não foi possível ler os arquivos (${esc(e.message || String(e))}).</span>`); }
+}
+function salvarMeus() {
+  if (!lidos) return;
+  const dados = { nome: $("cNome").value.trim() || lidos.perfil.nome || "Eu", perfil: lidos.perfil, atividades: lidos.atividades,
+    carregadoEm: new Date().toISOString().slice(0, 10) };
+  try { localStorage.setItem(CHAVE_MEUS, JSON.stringify(dados)); }
+  catch (e) { msgCarga(`<span class="bad">Não foi possível guardar os dados neste navegador (${esc(e.message || String(e))}).</span>`); return; }
+  history.replaceState(null, "", location.pathname); location.reload();
+}
+function apagarMeus() {
+  if (!confirm("Apagar os seus dados deste navegador? O painel volta a mostrar o exemplo.")) return;
+  try { localStorage.removeItem(CHAVE_MEUS); } catch (e) { }
+  history.replaceState(null, "", location.pathname); location.reload();
+}
+function montarCarregar() {
+  $("btnCarregar").onclick = abrirCarregar;
+  $("cFechar").onclick = $("cCancelar").onclick = () => $("dlgCarregar").close();
+  $("cArquivos").onchange = e => processarArquivos(e.target.files);
+  $("cVer").onclick = salvarMeus;
+  const z = $("cSoltar");
+  z.ondragover = e => { e.preventDefault(); z.classList.add("sobre"); };
+  z.ondragleave = () => z.classList.remove("sobre");
+  z.ondrop = e => { e.preventDefault(); z.classList.remove("sobre"); processarArquivos(e.dataTransfer.files); };
+  const av = $("avisoDados");
+  if (MEUS) {
+    $("btnCarregar").textContent = "Atualizar meus dados";
+    av.innerHTML = `<span><b>Seus dados</b> · ${nf0.format(MEUS.atividades.length)} atividades · carregados em ${fmtData(MEUS.carregadoEm)} · guardados só neste navegador.</span>
+      <button type="button" id="avApagar">Apagar meus dados</button>`;
+    $("avApagar").onclick = apagarMeus;
+  } else {
+    av.innerHTML = `<span>Você está vendo um <b>exemplo</b>, com os dados de ${esc(NOME_EXEMPLO || "um atleta")}. Para ver os seus, carregue os arquivos do seu Garmin.</span>
+      <button type="button" class="primary" id="avCarregar">Carregar meus dados</button>`;
+    $("avCarregar").onclick = abrirCarregar;
+    $("btnCarregar").hidden = true;      // no exemplo, o botão fica só na faixa
+  }
+}
+
 montarComp();
+montarCarregar();
 $("btnPdfAba").onclick = imprimirAba;
 $("btnPdf").onclick = imprimirResumo;
 $("perfilLinha").textContent = linhaPerfil();
