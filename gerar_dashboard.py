@@ -143,6 +143,22 @@ def main():
     saida = Path(args.saida) if args.saida else BASE / f"dashboard_garmin_V{args.versao}.html"
     saida.write_text(html, encoding="utf-8")
     print(f"Dashboard gerado: {saida}  ({len(dados)} atividades)")
+    if not args.saida:
+        publicar(saida.name)
+
+
+def publicar(nome: str):
+    """index.html (link fixo do GitHub Pages) passa a abrir a versão nova; ficam só as duas últimas versões."""
+    (BASE / "index.html").write_text(
+        '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Painel Garmin</title>'
+        f'<meta http-equiv="refresh" content="0; url={nome}">'
+        f'<script>location.replace("{nome}" + location.hash)</script></head>'
+        f'<body><a href="{nome}">Abrir o painel</a></body></html>\n', encoding="utf-8")
+    versoes = sorted(BASE.glob("dashboard_garmin_V*.html"),
+                     key=lambda f: int(f.stem.rsplit("V", 1)[1]) if f.stem.rsplit("V", 1)[1].isdigit() else -1)
+    for antiga in versoes[:-2]:
+        antiga.unlink()
+        print(f"Versão antiga apagada: {antiga.name}")
 
 
 if __name__ == "__main__":
