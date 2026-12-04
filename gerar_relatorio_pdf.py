@@ -7,10 +7,9 @@ Uso:  python gerar_relatorio_pdf.py
 
 --tipo aceita os valores da lista "Tipo de atividade" do painel: g:corrida, g:natacao, g:bike,
 running, strength_training, lap_swimming...
-Usa o dashboard mais recente (dashboard_garmin_V*.html) e o Chrome ou Edge instalado.
+Usa o dashboard_garmin.html (versão atual) e o Chrome ou Edge instalado.
 """
 import argparse
-import re
 import subprocess
 from pathlib import Path
 
@@ -31,8 +30,8 @@ def main():
     p.add_argument("--versao", default="1")
     args = p.parse_args()
 
-    dashs = sorted(BASE.glob("dashboard_garmin_V*.html"), key=lambda f: int(re.search(r"V(\d+)", f.name).group(1)))
-    if not dashs:
+    dash = BASE / "dashboard_garmin.html"
+    if not dash.exists():
         raise SystemExit("Nenhum dashboard encontrado: rode antes  python gerar_dashboard.py")
     nav = next((n for n in NAVEGADORES if Path(n).exists()), None)
     if not nav:
@@ -43,10 +42,10 @@ def main():
     pasta.mkdir(exist_ok=True)
     sufixo = f"_{args.a.replace(':', '_a_')}_x_{args.b.replace(':', '_a_')}" if periodos else ""
     saida = pasta / f"resumo_evolucao_{args.tipo.replace(':', '-')}{sufixo}_V{args.versao}.pdf"
-    url = dashs[-1].resolve().as_uri() + f"#comparar/{args.tipo}{periodos}"
+    url = dash.resolve().as_uri() + f"#comparar/{args.tipo}{periodos}"
     subprocess.run([nav, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={saida}", url], check=True, capture_output=True)
-    print(f"PDF gerado: {saida}  (a partir de {dashs[-1].name})")
+    print(f"PDF gerado: {saida}  (a partir de {dash.name})")
 
 
 if __name__ == "__main__":

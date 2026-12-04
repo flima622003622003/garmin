@@ -1,10 +1,13 @@
 """Gera o dashboard HTML a partir de dados/atividades.json.
 
-Uso:  python gerar_dashboard.py --versao 2   (gera dashboard_garmin_V2.html)
+Uso:  python gerar_dashboard.py              (gera dashboard_garmin.html com a próxima versão;
+                                               a anterior fica guardada como dashboard_garmin_V<n>.html)
+      python gerar_dashboard.py --versao 7   (força o número da versão)
       python gerar_dashboard.py --entrada outro.json --saida teste.html
 """
 import argparse
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -119,12 +122,24 @@ def enxugar_perfil(p: dict) -> dict:
     }
 
 
+ATUAL = BASE / "dashboard_garmin.html"          # nome fixo: sempre a versão mais nova
+
+
+def versao_de(arq: Path):
+    """Lê a versão gravada no <title> de um dashboard já gerado."""
+    m = re.search(r"<title>[^<]*V(\d+)</title>", arq.read_text(encoding="utf-8", errors="ignore")[:2000]) if arq.exists() else None
+    return int(m.group(1)) if m else None
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--entrada", default=str(BASE / "dados" / "atividades.json"))
-    p.add_argument("--versao", default="2")
-    p.add_argument("--saida", default=None)
+    p.add_argument("--versao", default=None, help="padrão: versão do dashboard_garmin.html atual + 1")
+    p.add_argument("--saida", default=None, help="gera só este arquivo, sem mexer no dashboard_garmin.html")
     args = p.parse_args()
+
+    anterior = versao_de(ATUAL)
+    versao = args.versao or str((anterior or 0) + 1)
 
     brutas = json.loads(Path(args.entrada).read_text(encoding="utf-8"))
     dados = [enxugar(a) for a in brutas if a.get("startTimeLocal")]
@@ -137,28 +152,26 @@ def main():
             .replace("/*__DADOS__*/[]", json.dumps(dados, ensure_ascii=False, separators=(",", ":")))
             .replace("/*__PERFIL__*/{}", json.dumps(perfil, ensure_ascii=False, separators=(",", ":")))
             .replace("__GERADO_EM__", datetime.now().strftime("%d/%m/%Y %H:%M"))
-            .replace("__VERSAO__", args.versao)
+            .replace("__VERSAO__", versao)
             .replace("__NOME__", next((a.get("ownerFullName") for a in brutas if a.get("ownerFullName")), "")))
 
-    saida = Path(args.saida) if args.saida else BASE / f"dashboard_garmin_V{args.versao}.html"
-    saida.write_text(html, encoding="utf-8")
-    print(f"Dashboard gerado: {saida}  ({len(dados)} atividades)")
-    if not args.saida:
-        publicar(saida.name)
+    if args.saida:
+        Path(args.saida).write_text(html, encoding="utf-8")
+        print(f"Dashboard gerado: {args.saida}  ({len(dados)} atividades)")
+        return
 
-
-def publicar(nome: str):
-    """index.html (link fixo do GitHub Pages) passa a abrir a versão nova; ficam só as duas últimas versões."""
-    (BASE / "index.html").write_text(
-        '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Painel Garmin</title>'
-        f'<meta http-equiv="refresh" content="0; url={nome}">'
-        f'<script>location.replace("{nome}" + location.hash)</script></head>'
-        f'<body><a href="{nome}">Abrir o painel</a></body></html>\n', encoding="utf-8")
-    versoes = sorted(BASE.glob("dashboard_garmin_V*.html"),
-                     key=lambda f: int(f.stem.rsplit("V", 1)[1]) if f.stem.rsplit("V", 1)[1].isdigit() else -1)
-    for antiga in versoes[:-2]:
-        antiga.unlink()
-        print(f"Versão antiga apagada: {antiga.name}")
+    # a versão anterior vira a única cópia com número (reserva); as demais cópias numeradas saem
+    copia = None
+    if anterior and str(anterior) != versao:
+        copia = BASE / f"dashboard_garmin_V{anterior}.html"
+        copia.write_bytes(ATUAL.read_bytes())
+    for velha in BASE.glob("dashboard_garmin_V*.html"):
+        if velha != copia:
+            velha.unlink()
+            print(f"Cópia antiga apagada: {velha.name}")
+    ATUAL.write_text(html, encoding="utf-8")
+    print(f"Dashboard gerado: {ATUAL.name} (V{versao}, {len(dados)} atividades)"
+          + (f"; cópia da anterior: {copia.name}" if copia else ""))
 
 
 if __name__ == "__main__":
