@@ -1099,6 +1099,12 @@ function renderResumo() {
 }
 
 function imprimirResumo() {
+  if (comp.pA.length !== 2 || comp.pB.length !== 2) {
+    $("pAviso").hidden = false;
+    $("pAviso").innerHTML = `<span class="bad">Para gerar o PDF, ${comp.preset === "centro" && !comp.entrada ? "informe o mês e o ano em que entrou no centro" : "escolha uma comparação com atividades nos dois períodos"}.</span>`;
+    (comp.preset === "centro" && !comp.entrada ? $("pEntrada") : $("pPreset")).focus();
+    return;
+  }
   renderResumo();
   const t = document.title;
   document.title = `Resumo de evolução ${NOME} ${rotSelecao()} ${rotP(comp.pA)} x ${rotP(comp.pB)}`.replace(/[\/:]/g, "-");
