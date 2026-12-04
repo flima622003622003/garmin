@@ -123,6 +123,9 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
 /* relatório */
 #relatorio { --good: #0a8a1f; --bad: #d13a3b; --good-soft: #e3f5e6; --bad-soft: #fbe6e6; --band: #f0f0ee; }
 @media (prefers-color-scheme: dark) { #relatorio { --good: #3fcf55; --bad: #f07a7b; --good-soft: #15301a; --bad-soft: #3a1c1c; --band: #242424; } }
+#relatorio { display: none; }
+.r-total { font-size: 16px; margin: 20px 0 0; }
+.r-nota { margin-top: 24px; font-size: 12px; color: var(--text-secondary); }
 .r-page { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 28px 30px; margin-top: 12px; }
 .r-head { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-bottom: 2px solid var(--text-primary); padding-bottom: 14px; }
 .r-head h1 { font-size: 24px; margin: 0; }
@@ -167,8 +170,13 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #fff; font-size: 13px; }
   .wrap { max-width: none; padding: 0; }
-  header, .tabs, .filters, .no-print, footer, #painelGeral, #painelComp, #tip { display: none !important; }
-  #painelRel { display: block !important; }
+  header, .tabs, .filters, footer, [role="tabpanel"], #tip { display: none !important; }
+  #relatorio { display: block !important; }
+  .r-total { margin-top: 14px; }
+  .r-sec { margin-top: 18px; }
+  .r-dest li { margin: 4px 0; }
+  .r-dest li small { font-size: 11px; }
+  .r-nota { margin-top: 12px; }
   .r-page { border: 0; padding: 0; margin: 0; }
   .r-dest { grid-template-columns: 1fr 1fr; }
   .r-sec { break-inside: auto; }
@@ -190,26 +198,9 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
     <button role="tab" id="abaGeral" aria-selected="true" aria-controls="painelGeral">Visão geral</button>
     <button role="tab" id="abaPerfil" aria-selected="false" aria-controls="painelPerfil">Perfil</button>
     <button role="tab" id="abaComp" aria-selected="false" aria-controls="painelComp">Comparar e evolução</button>
-    <button role="tab" id="abaRel" aria-selected="false" aria-controls="painelRel">Relatório (PDF)</button>
   </nav>
 
   <div id="painelPerfil" role="tabpanel" aria-labelledby="abaPerfil" hidden></div>
-
-  <div id="painelRel" role="tabpanel" aria-labelledby="abaRel" hidden>
-    <section class="card no-print" style="margin-top:18px">
-      <div class="card-head"><h2>Montar relatório de evolução</h2>
-        <button type="button" id="btnPdf" class="primary">Baixar PDF</button></div>
-      <div class="pair">
-        <fieldset><legend>Período A (antes)</legend>
-          <label>De <select id="rAde"></select></label><label>Até <select id="rAate"></select></label></fieldset>
-        <fieldset><legend>Período B (depois)</legend>
-          <label>De <select id="rBde"></select></label><label>Até <select id="rBate"></select></label></fieldset>
-      </div>
-      <div class="pair" id="rTipos" role="group" aria-label="Atividades no relatório"></div>
-      <p class="nota">O relatório aparece logo abaixo. Ao clicar em "Baixar PDF", escolha <b>Salvar como PDF</b> na janela de impressão.</p>
-    </section>
-    <article id="relatorio"></article>
-  </div>
 
   <div class="filters" role="group" aria-label="Filtros" id="barraFiltros">
     <label>Ano <select id="fAno"></select></label>
@@ -236,7 +227,8 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
     </section>
 
     <section class="card" style="margin-top:12px">
-      <div class="card-head"><h2>Comparar dois períodos</h2></div>
+      <div class="card-head"><h2>Comparar dois períodos</h2>
+        <button type="button" id="btnPdf" class="primary" title="Resumo do que melhorou e do que piorou de A para B">Gerar PDF resumido</button></div>
       <div class="pair">
         <fieldset><legend>Período A</legend>
           <label>De <select id="pAde"></select></label>
@@ -246,7 +238,8 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
           <label>Até <select id="pBate"></select></label></fieldset>
       </div>
       <div class="table-wrap"><table id="tPeriodos"></table></div>
-      <p class="nota">Valores são a média por atividade no período. "Melhorou/piorou" só aparece onde o sentido é claro (ex.: ritmo menor é melhor); nas demais a variação fica neutra.</p>
+      <p class="nota">Valores são a média por atividade no período. "Melhorou/piorou" só aparece onde o sentido é claro (ex.: ritmo menor é melhor); nas demais a variação fica neutra.
+        O botão "Gerar PDF resumido" usa o tipo de atividade e os períodos escolhidos aqui; na janela que abrir, escolha <b>Salvar como PDF</b>.</p>
     </section>
 
     <section class="card" style="margin-top:12px">
@@ -290,6 +283,7 @@ button.primary:hover { background: #0f4a96; border-color: #0f4a96; }
   </div>
 
   <footer id="rodape"></footer>
+  <article id="relatorio" aria-hidden="true"></article>
 </div>
 <div id="tip" role="tooltip"></div>
 
@@ -521,16 +515,15 @@ function renderTabela(L) {
 let abaAtual = "geral";
 function render() {
   if (abaAtual === "comp") { renderComp(); return; }
-  if (abaAtual === "rel") { renderRelatorio(); return; }
   if (abaAtual === "perfil") { renderPerfil(); return; }
   const L = filtrados();
   renderKpis(L); renderEvol(L); renderTipo(L); renderTabela(L);
 }
-const ABAS = { geral: ["abaGeral", "painelGeral"], perfil: ["abaPerfil", "painelPerfil"], comp: ["abaComp", "painelComp"], rel: ["abaRel", "painelRel"] };
+const ABAS = { geral: ["abaGeral", "painelGeral"], perfil: ["abaPerfil", "painelPerfil"], comp: ["abaComp", "painelComp"] };
 function trocarAba(aba) {
   abaAtual = aba;
   for (const [k, [b, p]] of Object.entries(ABAS)) { $(b).setAttribute("aria-selected", k === aba); $(p).hidden = k !== aba; }
-  $("barraFiltros").hidden = aba === "rel" || aba === "perfil";
+  $("barraFiltros").hidden = aba === "perfil";
   $("lblTipo").hidden = aba !== "geral";
   $("lblCTipo").hidden = aba !== "comp";
   esconderTip(); render();
@@ -803,6 +796,7 @@ function renderPeriodos() {
   });
   const rp = p => p[0] === p[1] ? rotMes(p[0]) : `${rotMes(p[0])} – ${rotMes(p[1])}`;
   $("tPeriodos").innerHTML = `<thead><tr><th>Métrica</th><th class="num">A: ${rp(comp.pA)}</th><th class="num">B: ${rp(comp.pB)}</th><th class="num">Variação de A para B</th></tr></thead><tbody>${rows}</tbody>`;
+  renderResumo();
 }
 
 // ---------- duas atividades ----------
@@ -946,39 +940,19 @@ function renderPerfil() {
   }
 }
 
-// bloco de perfil no relatório (comparação A × B de FC de repouso e previsões)
-function perfilRelatorio() {
-  if (!PERFIL.nome) return { html: "", card: "", up: 0, dn: 0 };
-  const noP = (mes, p) => naFaixa({ d: mes }, p);
-  const rhrA = (PERFIL.rhr || []).filter(x => noP(x[0], rel.pA)).map(x => x[1]), rhrB = (PERFIL.rhr || []).filter(x => noP(x[0], rel.pB)).map(x => x[1]);
+// saúde geral (FC de repouso e previsões de prova) nos períodos A e B
+function saudeResumo(pA, pB) {
+  if (!PERFIL.nome) return [];
   const med = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
-  const linhas = [{ m: { k: "rhr", r: "FC de repouso", u: "bpm", dir: -1 }, a: med(rhrA), b: med(rhrB) }];
-  const pm = PERFIL.prevm || [];
+  const noP = (lista, p, i) => lista.filter(x => naFaixa({ d: x[0] }, p) && x[i]).map(x => x[i]);
+  const rhr = PERFIL.rhr || [], pm = PERFIL.prevm || [];
+  const linhas = [{ m: { k: "rhr", r: "FC de repouso", u: "bpm", dir: -1 }, a: med(noP(rhr, pA, 1)), b: med(noP(rhr, pB, 1)) }];
   PREV_ROT.forEach((r, i) => linhas.push({ m: { k: "prev" + i, r: "Previsão " + r, tipo: "tempo", dir: -1 },
-    a: med(pm.filter(x => noP(x[0], rel.pA) && x[i + 1]).map(x => x[i + 1])), b: med(pm.filter(x => noP(x[0], rel.pB) && x[i + 1]).map(x => x[i + 1])) }));
-  linhas.forEach(l => { l.p = pctDe(l.a, l.b); l.melhor = l.p == null || Math.abs(l.p) < 1 ? 0 : ((l.p > 0) === (l.m.dir > 0) ? 1 : -1); });
-  const ok = linhas.filter(l => l.a != null && l.b != null);
-  const boas = ok.filter(l => l.melhor > 0), ruins = ok.filter(l => l.melhor < 0);
-  const [x0, x1] = rel.pB[0] <= rel.pB[1] ? rel.pB : [rel.pB[1], rel.pB[0]];
-  const recB = (PERFIL.rec || []).filter(r => r[4] && r[4].slice(0, 7) >= x0 && r[4].slice(0, 7) <= x1);
-  const html = `<section class="r-sec">
-    <h2>Perfil</h2><p class="sub">Dados do Garmin Connect em ${PERFIL.atualizado ? fmtData(PERFIL.atualizado) : "—"}</p>
-    <div class="kpis r-perfil">${tilesPerfil(true)}</div>
-    ${ok.length ? `<h3 class="r-h3">Saúde e condicionamento geral</h3>
-    <div class="r-dest">
-      <div class="boa"><h3 class="up">▲ O que melhorou</h3><ul>${boas.length ? boas.map(frase).join("") : `<li class="muted">Nenhum indicador melhorou de forma clara.</li>`}</ul></div>
-      <div class="ruim"><h3 class="down">▼ O que piorou</h3><ul>${ruins.length ? ruins.map(frase).join("") : `<li class="muted">Nenhum indicador piorou de forma clara.</li>`}</ul></div>
-    </div>${barrasDiverg(ok)}` : ""}
-    ${(PERFIL.rec || []).length ? `<div class="r-mini" style="margin-top:14px"><p class="sub" style="margin:0 0 4px"><b style="color:var(--text-primary)">Recordes pessoais</b>${recB.length ? ` · <span class="up">★ ${recB.length} ${recB.length === 1 ? "batido" : "batidos"} no período B</span>` : ""}</p>
-      <table><tbody>${PERFIL.rec.map(r => { const novo = recB.includes(r);
-        return `<tr><td class="lbl">${r[1]}</td><td class="num"><b>${fmtRec(r)}</b></td><td>${r[4] ? fmtData(r[4]) : ""}</td><td>${novo ? '<span class="up">★ novo no período B</span>' : ""}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
-  </section>`;
-  const card = ok.length ? `<div class="r-card"><div class="t">Saúde e condicionamento</div><div class="n">FC de repouso e previsões de prova</div>
-    <div class="r-score"><span class="up">▲ ${boas.length} melhoraram</span><span class="down">▼ ${ruins.length} pioraram</span></div></div>` : "";
-  return { html, card, up: boas.length, dn: ruins.length };
+    a: med(noP(pm, pA, i + 1)), b: med(noP(pm, pB, i + 1)) }));
+  return marcar(linhas).filter(l => l.a != null && l.b != null);
 }
 
-// ===================== Relatório (PDF) =====================
+// ===================== Resumo em PDF =====================
 const NOME = "__NOME__";
 const EXPL = {
   freq: "Média de atividades por semana no período. Mais constância costuma trazer mais resultado.",
@@ -1004,53 +978,12 @@ const EXPL = {
   prev: "Tempo de prova que o relógio estima para você conseguir hoje, com base no seu condicionamento. Menor é melhor.",
 };
 const FREQ = { k: "freq", r: "Atividades por semana", dec: 1, dir: 1 };
-const rel = { pA: [], pB: [], tipos: null };
-
-function gruposRel() {
-  const cont = {}; DADOS.forEach(a => cont[a.t] = (cont[a.t] || 0) + 1);
-  const usados = new Set(), lista = [];
-  for (const [g, o] of Object.entries(GRUPOS)) {
-    const pres = [...o.tipos].filter(t => cont[t]);
-    if (pres.length > 1) { lista.push([g, o.rot]); pres.forEach(t => usados.add(t)); }
-  }
-  Object.keys(cont).sort((x, y) => cont[y] - cont[x]).forEach(t => { if (!usados.has(t)) lista.push([t, nomeTipo(t)]); });
-  return lista;
-}
 const naFaixa = (a, p) => { const m = a.d.slice(0, 7), [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return m >= x && m <= y; };
 const semanasP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; const d0 = new Date(x + "-01T00:00"), d1 = new Date(y + "-01T00:00"); d1.setMonth(d1.getMonth() + 1); return (d1 - d0) / (7 * 864e5); };
 const mediaDe = (m, X) => { const v = X.map(a => val(m, a)).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
 const pctDe = (a, b) => (a == null || b == null || !a) ? null : (b - a) / a * 100;
 const fmtPct = p => `${p > 0 ? "+" : p < 0 ? "−" : ""}${nfd(Math.abs(p) < 10 ? 1 : 0).format(Math.abs(p))}%`;
 const rotP = p => { const [x, y] = p[0] <= p[1] ? p : [p[1], p[0]]; return x === y ? rotMes(x) : `${rotMes(x)} a ${rotMes(y)}`; };
-
-function montarRel() {
-  const ms = mesesDe(DADOS);
-  const q = Math.max(1, Math.min(3, Math.floor(ms.length / 2)));
-  rel.pA = [ms[0], ms[q - 1]]; rel.pB = [ms[ms.length - q], ms[ms.length - 1]];
-  // períodos pelo link: #relatorio/2025-12:2026-02/2026-10:2026-12
-  const h = location.hash.split("/"); if (h[0] === "#relatorio" && h[2]) {
-    const pa = h[1].split(":"), pb = h[2].split(":");
-    if (pa.every(x => ms.includes(x)) && pb.every(x => ms.includes(x))) { rel.pA = [pa[0], pa[1] || pa[0]]; rel.pB = [pb[0], pb[1] || pb[0]]; } }
-  const opts = ms.map(k => `<option value="${k}">${rotMes(k)}</option>`).join("");
-  [["rAde", rel.pA[0]], ["rAate", rel.pA[1]], ["rBde", rel.pB[0]], ["rBate", rel.pB[1]]].forEach(([id, v]) => {
-    $(id).innerHTML = opts; $(id).value = v;
-    $(id).onchange = () => { rel.pA = [$("rAde").value, $("rAate").value]; rel.pB = [$("rBde").value, $("rBate").value]; rel.tipos = null; renderRelatorio(); };
-  });
-  $("btnPdf").onclick = () => { const t = document.title; document.title = `Relatório de evolução ${NOME} ${rotP(rel.pA)} x ${rotP(rel.pB)}`.replace(/\//g, "-"); window.print(); document.title = t; };
-}
-
-function analisar(tipo) {
-  const exSalvo = comp.ex; comp.ex = "";
-  const L = DADOS.filter(a => doTipo(a, tipo));
-  const A = L.filter(a => naFaixa(a, rel.pA)), B = L.filter(a => naFaixa(a, rel.pB));
-  const linhas = [];
-  const fA = A.length / semanasP(rel.pA), fB = B.length / semanasP(rel.pB);
-  linhas.push({ m: FREQ, a: fA || null, b: fB || null });
-  metDisponiveis(L).forEach(m => linhas.push({ m, a: mediaDe(m, A), b: mediaDe(m, B) }));
-  linhas.forEach(l => { l.p = pctDe(l.a, l.b); l.melhor = l.p == null || !l.m.dir || Math.abs(l.p) < 1 ? 0 : ((l.p > 0) === (l.m.dir > 0) ? 1 : -1); });
-  comp.ex = exSalvo;
-  return { tipo, L, A, B, linhas };
-}
 
 function frase(l) {
   const m = l.m, c = l.melhor > 0 ? "up" : "down";
@@ -1060,130 +993,53 @@ function frase(l) {
   return `<li><b>${m.r}</b>: ${fmtV(m, l.a)} → ${fmtV(m, l.b)} <span class="${c}">${l.melhor > 0 ? "▲" : "▼"} ${delta}</span>${EXPL[m.k] ? `<small>${EXPL[m.k]}</small>` : ""}</li>`;
 }
 
-function barrasDiverg(linhas) {
-  const L = linhas.slice().sort((x, y) => (y.melhor * Math.abs(y.p || 0)) - (x.melhor * Math.abs(x.p || 0)));
-  const W = 760, lh = 30, H = L.length * lh + 26, lbl = 230, cx = lbl + (W - lbl) / 2, half = (W - lbl) / 2 - 70;
-  const cap = Math.max(10, Math.min(50, Math.max(...L.map(l => Math.abs(l.p || 0)))));
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Indicadores que melhoraram e pioraram">`;
-  s += `<text x="${cx - 8}" y="12" text-anchor="end">◀ piorou</text><text x="${cx + 8}" y="12">melhorou ▶</text>`;
-  L.forEach((l, i) => {
-    const y = 22 + i * lh, p = l.p || 0, w = Math.max(l.melhor ? 3 : 0, Math.min(Math.abs(p), cap) / cap * half);
-    const dirX = l.melhor > 0 ? 1 : -1, x0 = l.melhor > 0 ? cx : cx - w;
-    s += `<text class="r-txt" x="${lbl - 10}" y="${y + 15}" text-anchor="end">${l.m.r}</text>`;
-    if (l.melhor) {
-      const r = Math.min(4, w / 2);
-      s += l.melhor > 0
-        ? `<path class="r-bar-good" d="M${cx},${y + 4} H${cx + w - r} Q${cx + w},${y + 4} ${cx + w},${y + 4 + r} V${y + 20 - r} Q${cx + w},${y + 20} ${cx + w - r},${y + 20} H${cx} Z"/>`
-        : `<path class="r-bar-bad" d="M${cx},${y + 4} H${cx - w + r} Q${cx - w},${y + 4} ${cx - w},${y + 4 + r} V${y + 20 - r} Q${cx - w},${y + 20} ${cx - w + r},${y + 20} H${cx} Z"/>`;
-      const tx = l.melhor > 0 ? cx + w + 6 : cx - w - 6;
-      s += `<text class="r-txt" x="${tx}" y="${y + 16}" text-anchor="${l.melhor > 0 ? "start" : "end"}">${l.melhor > 0 ? "▲" : "▼"} ${nfd(Math.abs(p) < 10 ? 1 : 0).format(Math.abs(p))}% ${l.melhor > 0 ? "melhor" : "pior"}${Math.abs(p) > cap ? " »" : ""}</text>`;
-    } else {
-      s += `<text x="${cx + 8}" y="${y + 16}">${l.p == null ? "sem dados nos dois períodos" : "≈ sem mudança (" + fmtPct(p) + ")"}</text>`;
-    }
-  });
-  s += `<line class="r-axis" x1="${cx}" x2="${cx}" y1="18" y2="${H - 2}"/></svg>`;
-  return s;
-}
+const marcar = linhas => { linhas.forEach(l => { l.p = pctDe(l.a, l.b);
+  l.melhor = l.p == null || !l.m.dir || Math.abs(l.p) < 1 ? 0 : ((l.p > 0) === (l.m.dir > 0) ? 1 : -1); }); return linhas; };
+const rotSelecao = () => ($("cTipo").selectedOptions[0]?.textContent || "").replace(/\s*\(\d+\)$/, "") + (comp.ex ? " — " + nomeEx(comp.ex) : "");
 
-function miniTendencia(an) {
-  const exSalvo = comp.ex; comp.ex = "";
-  const pref = ["pace", "p100", "vol", "vel", "efi", "fc"];
-  const m = pref.map(k => METK[k]).find(m => an.L.filter(a => val(m, a) != null).length >= 3);
-  if (!m) { comp.ex = exSalvo; return ""; }
-  const g = {}; an.L.forEach(a => { const v = val(m, a); if (v != null) (g[a.d.slice(0, 7)] = g[a.d.slice(0, 7)] || []).push(v); });
-  comp.ex = exSalvo;
-  const ks = Object.keys(g).sort(); if (ks.length < 2) return "";
-  const pts = ks.map(k => ({ k, v: g[k].reduce((s, x) => s + x, 0) / g[k].length }));
-  const W = 760, H = 190, pl = 56, pr = 12, pt = 18, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
-  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v)); const pad = (hi - lo) * 0.15 || hi * 0.05; lo -= pad; hi += pad;
-  const X = i => pl + (pts.length === 1 ? iw / 2 : i / (pts.length - 1) * iw);
-  const Y = v => m.inv ? pt + (v - lo) / (hi - lo) * ih : pt + ih - (v - lo) / (hi - lo) * ih;
-  const band = (p, rot) => { const idx = pts.map((x, i) => naFaixa({ d: x.k }, p) ? i : -1).filter(i => i >= 0); if (!idx.length) return "";
-    const step = pts.length > 1 ? iw / (pts.length - 1) : iw, x0 = Math.max(pl, X(idx[0]) - step / 2), x1 = Math.min(W - pr, X(idx[idx.length - 1]) + step / 2);
-    return `<rect class="r-band" x="${x0}" y="${pt}" width="${x1 - x0}" height="${ih}"/><text class="r-txt" x="${(x0 + x1) / 2}" y="${pt - 5}" text-anchor="middle" style="font-weight:600">${rot}</text>`; };
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.r} mês a mês">` + band(rel.pA, "A") + band(rel.pB, "B");
-  [lo + (hi - lo) * 0.15, (lo + hi) / 2, hi - (hi - lo) * 0.15].forEach(v => s += `<line class="gridline" x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtV(m, v, false)}</text>`);
-  s += `<path class="trend" d="${pts.map((p, i) => `${i ? "L" : "M"}${X(i)},${Y(p.v)}`).join(" ")}"/>`;
-  s += pts.map((p, i) => `<circle class="trend-pt" cx="${X(i)}" cy="${Y(p.v)}" r="4"/>`).join("");
-  const pular = Math.ceil(pts.length / 12);
-  s += pts.map((p, i) => i % pular ? "" : `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${MESES[+p.k.slice(5) - 1]}/${p.k.slice(2, 4)}</text>`).join("") + `</svg>`;
-  return `<p class="sub" style="margin:14px 0 4px"><b style="color:var(--text-primary)">${m.r}</b>, média de cada mês${m.inv ? " (mais rápido em cima)" : ""}. As faixas cinza marcam os períodos A e B.</p>${s}`;
-}
-
-function exerciciosRel(an) {
-  const por = {};
-  const add = (X, lado) => X.forEach(a => (a.ex || []).forEach(x => { const o = por[x[0]] = por[x[0]] || { A: [], B: [] }; o[lado].push(x); }));
-  add(an.A, "A"); add(an.B, "B");
-  const med = (arr, i) => arr.reduce((s, x) => s + x[i], 0) / arr.length;
-  const linhas = Object.entries(por).filter(([, o]) => o.A.length >= 2 && o.B.length >= 2)
-    .sort((x, y) => (y[1].A.length + y[1].B.length) - (x[1].A.length + x[1].B.length)).slice(0, 10);
-  if (!linhas.length) return "";
-  const cel = (m, a, b) => { const p = pctDe(a, b); const ok = p != null && Math.abs(p) >= 1; const cls = !ok ? "muted" : p > 0 ? "up" : "down";
-    return `<td class="num">${fmtV(m, a || null)} → ${fmtV(m, b || null)} <span class="${cls}">${ok ? (p > 0 ? "▲ " : "▼ ") + fmtPct(p) : "≈"}</span></td>`; };
-  return `<div class="r-mini" style="margin-top:14px"><p class="sub" style="margin:0 0 4px"><b style="color:var(--text-primary)">Por exercício</b> (média por treino em cada período)</p>
-    <table><thead><tr><th>Exercício</th><th class="num">Treinos A / B</th><th class="num">Carga máxima</th><th class="num">Repetições</th><th class="num">Volume</th></tr></thead><tbody>` +
-    linhas.map(([c, o]) => `<tr><td class="lbl">${nomeEx(c)}</td><td class="num">${o.A.length} / ${o.B.length}</td>${cel(METK.cmax, med(o.A, 4), med(o.B, 4))}${cel(METK.re, med(o.A, 2), med(o.B, 2))}${cel(METK.vol, med(o.A, 3), med(o.B, 3))}</tr>`).join("") +
-    `</tbody></table></div>`;
-}
-
-function renderRelatorio() {
-  const grupos = gruposRel();
-  const an = Object.fromEntries(grupos.map(([k]) => [k, analisar(k)]));
-  if (!rel.tipos) rel.tipos = new Set(grupos.filter(([k]) => an[k].A.length >= 2 && an[k].B.length >= 2).map(([k]) => k));
-  $("rTipos").innerHTML = `<span class="nota" style="margin:0;align-self:center">Atividades no relatório:</span>` + grupos.map(([k, r]) =>
-    `<label class="chk"><input type="checkbox" value="${k}" ${rel.tipos.has(k) ? "checked" : ""}> ${r} <span class="muted">(${an[k].A.length} → ${an[k].B.length})</span></label>`).join("");
-  $("rTipos").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? rel.tipos.add(i.value) : rel.tipos.delete(i.value); renderRelatorio(); });
-
-  const sel = grupos.filter(([k]) => rel.tipos.has(k));
-  if (!sel.length) { $("relatorio").innerHTML = `<div class="r-page"><div class="empty">Escolha ao menos uma atividade acima.</div></div>`; return; }
-  const pr = perfilRelatorio();
-  let totUp = pr.up, totDown = pr.dn;
-  const cards = sel.map(([k, r]) => { const a = an[k], up = a.linhas.filter(l => l.melhor > 0).length, dn = a.linhas.filter(l => l.melhor < 0).length; totUp += up; totDown += dn;
-    return `<div class="r-card"><div class="t">${r}</div><div class="n">${a.A.length} atividades em A → ${a.B.length} em B</div>
-      <div class="r-score"><span class="up">▲ ${up} melhoraram</span><span class="down">▼ ${dn} pioraram</span></div></div>`; }).join("");
-
-  const secoes = sel.map(([k, r]) => {
-    const a = an[k], dir = a.linhas.filter(l => l.m.dir && l.a != null && l.b != null);
-    const boas = dir.filter(l => l.melhor > 0).sort((x, y) => Math.abs(y.p) - Math.abs(x.p)).slice(0, 4);
-    const ruins = dir.filter(l => l.melhor < 0).sort((x, y) => Math.abs(y.p) - Math.abs(x.p)).slice(0, 4);
-    const neutras = a.linhas.filter(l => !l.m.dir && l.a != null && l.b != null && ["s", "km", "fc", "fcx", "cal", "z45", "te", "cad", "pot"].includes(l.m.k));
-    return `<section class="r-sec${k === "strength_training" ? " longa" : ""}">
-      <h2>${r}</h2><p class="sub">${a.A.length} atividades no período A · ${a.B.length} no período B</p>
-      <div class="r-dest">
-        <div class="boa"><h3 class="up">▲ O que melhorou</h3><ul>${boas.length ? boas.map(frase).join("") : `<li class="muted">Nenhum indicador melhorou de forma clara.</li>`}</ul></div>
-        <div class="ruim"><h3 class="down">▼ O que piorou</h3><ul>${ruins.length ? ruins.map(frase).join("") : `<li class="muted">Nenhum indicador piorou de forma clara. </li>`}</ul></div>
-      </div>
-      ${dir.length ? barrasDiverg(dir) : ""}
-      ${miniTendencia(a)}
-      ${neutras.length ? `<div class="r-mini" style="margin-top:12px"><p class="sub" style="margin:0 0 4px"><b style="color:var(--text-primary)">Outros números</b> (média por atividade; sem "melhor" ou "pior" definido)</p>
-        <table><tbody>${neutras.map(l => `<tr><td class="lbl">${l.m.r}</td><td class="num">${fmtV(l.m, l.a)} → ${fmtV(l.m, l.b)}</td><td class="num muted">${l.p == null ? "" : fmtPct(l.p)}</td></tr>`).join("")}</tbody></table></div>` : ""}
-      ${k === "strength_training" ? exerciciosRel(a) : ""}
-    </section>`;
-  }).join("");
-
-  const usadas = new Set(pr.html ? ["rhr", "prev"] : []); sel.forEach(([k]) => an[k].linhas.forEach(l => { if (l.a != null && l.b != null && (l.m.dir || ["fc", "z45", "te"].includes(l.m.k))) usadas.add(l.m.k); }));
-  const gloss = [FREQ, { k: "rhr", r: "FC de repouso" }, { k: "prev", r: "Previsões de prova" }, ...MET].filter(m => usadas.has(m.k) && EXPL[m.k]).map(m => `<p><b>${m.r}:</b> ${EXPL[m.k]}</p>`).join("");
-
+// monta o resumo impresso: mesmo tipo de atividade e mesmos períodos do quadro "Comparar dois períodos"
+function renderResumo() {
+  const L = daSelecao(), pA = comp.pA, pB = comp.pB;
+  if (!L.length || pA.length !== 2 || pB.length !== 2) { $("relatorio").innerHTML = ""; return; }
+  const A = L.filter(a => naFaixa(a, pA)), B = L.filter(a => naFaixa(a, pB));
+  const fA = A.length / semanasP(pA), fB = B.length / semanasP(pB);
+  const linhas = marcar([{ m: FREQ, a: fA || null, b: fB || null }, ...metDisponiveis(L).map(m => ({ m, a: mediaDe(m, A), b: mediaDe(m, B) }))]);
+  const ord = s => linhas.filter(l => l.melhor === s && l.a != null && l.b != null).sort((x, y) => Math.abs(y.p) - Math.abs(x.p));
+  const boas = ord(1), ruins = ord(-1);
+  const saude = saudeResumo(pA, pB), sBoas = saude.filter(l => l.melhor > 0), sRuins = saude.filter(l => l.melhor < 0);
+  const caixa = (b, r) => `<div class="r-dest">
+      <div class="boa"><h3 class="up">▲ O que melhorou</h3><ul>${b.length ? b.map(frase).join("") : `<li class="muted">Nenhum indicador melhorou de forma clara.</li>`}</ul></div>
+      <div class="ruim"><h3 class="down">▼ O que piorou</h3><ul>${r.length ? r.map(frase).join("") : `<li class="muted">Nenhum indicador piorou de forma clara.</li>`}</ul></div></div>`;
+  const rot = rotSelecao();
   $("relatorio").innerHTML = `<div class="r-page">
-    <div class="r-head"><div><h1>Relatório de evolução</h1><div class="who">${esc(NOME || "Atividades Garmin")}</div></div>
-      <div class="per">Comparando<br><b>A: ${rotP(rel.pA)}</b> (antes)<br><b>B: ${rotP(rel.pB)}</b> (depois)<br>Gerado em ${GERADO_EM}</div></div>
-    ${pr.html}
-    <p style="font-size:16px;margin:22px 0 0">No conjunto, <span class="up">▲ ${totUp} indicadores melhoraram</span> e <span class="down">▼ ${totDown} pioraram</span> do período A para o B.</p>
-    <div class="r-cards">${pr.card}${cards}</div>
-    ${secoes}
-    <div class="r-gloss"><p style="column-span:all;font-size:13px"><b>Como ler este relatório.</b> Cada número é a média por atividade no período. Mudanças menores que 1% contam como "sem mudança". Verde = mudou na direção boa; vermelho = na direção ruim.</p>${gloss}</div>
+    <div class="r-head"><div><h1>Resumo de evolução</h1><div class="who">${esc(NOME || "Atividades Garmin")} · ${esc(rot)}</div></div>
+      <div class="per"><b>A: ${rotP(pA)}</b> (antes) · ${A.length} ${A.length === 1 ? "atividade" : "atividades"}<br><b>B: ${rotP(pB)}</b> (depois) · ${B.length} ${B.length === 1 ? "atividade" : "atividades"}<br>Gerado em ${GERADO_EM}</div></div>
+    <p class="r-total">Do período A para o B, <span class="up">▲ ${boas.length + sBoas.length} ${boas.length + sBoas.length === 1 ? "indicador melhorou" : "indicadores melhoraram"}</span>
+      e <span class="down">▼ ${ruins.length + sRuins.length} ${ruins.length + sRuins.length === 1 ? "piorou" : "pioraram"}</span>.</p>
+    <section class="r-sec"><h2>${esc(rot)}</h2><p class="sub">Média por atividade em cada período</p>${caixa(boas, ruins)}</section>
+    ${saude.length ? `<section class="r-sec"><h2>Saúde e condicionamento geral</h2><p class="sub">Medidas do relógio. Previsões de prova: ${EXPL.prev}</p>${caixa(sBoas, sRuins)}</section>` : ""}
+    <p class="r-nota">Mudanças menores que 1% contam como "sem mudança". Números sem "melhor" ou "pior" definido, como duração e calorias, ficam fora deste resumo; a tabela completa está no painel.</p>
   </div>`;
 }
 
+function imprimirResumo() {
+  renderResumo();
+  const t = document.title;
+  document.title = `Resumo de evolução ${NOME} ${rotSelecao()} ${rotP(comp.pA)} x ${rotP(comp.pB)}`.replace(/[\/:]/g, "-");
+  window.print(); document.title = t;
+}
+
 montarComp();
-montarRel();
-// atalho por link: dashboard.html#comparar ou #comparar/strength_training
+$("btnPdf").onclick = imprimirResumo;
 $("perfilLinha").textContent = linhaPerfil();
-if (location.hash.startsWith("#relatorio")) trocarAba("rel");
-else if (location.hash.startsWith("#perfil")) trocarAba("perfil");
-else if (location.hash.startsWith("#comparar")) {
-  const t = decodeURIComponent(location.hash.split("/")[1] || "");
+// atalhos: #perfil · #comparar/<tipo> · #comparar/<tipo>/<A de:até>/<B de:até>
+// ex.: #comparar/g:corrida/2025-12:2026-02/2026-10:2026-12  (links antigos #relatorio/<A>/<B> caem aqui também)
+const atalho = location.hash.split("/").map(decodeURIComponent);
+if (atalho[0] === "#perfil") trocarAba("perfil");
+else if (atalho[0] === "#comparar" || atalho[0] === "#relatorio") {
+  const [t, pa, pb] = atalho[0] === "#relatorio" ? ["", atalho[1], atalho[2]] : atalho.slice(1, 4);
   if (t && $("cTipo").querySelector(`[value="${t}"]`)) { comp.tipo = t; $("cTipo").value = t; }
+  if (pa && pb) { const a = pa.split(":"), b = pb.split(":"); comp.pA = [a[0], a[1] || a[0]]; comp.pB = [b[0], b[1] || b[0]]; }
   trocarAba("comp");
 } else render();
 </script>
